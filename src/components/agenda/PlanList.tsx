@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Glass, Lead, Row } from '@/components/ui';
 import { PlanItem, buildPlan } from '@/lib/plan';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function PlanList({ testPrefix = 'agenda', spine = false }: { testPrefix?: string; spine?: boolean }) {
   const { t } = useTranslation();
+  const colors = useColors();
   const meetings = useSession((state) => state.meetings);
   const todos = useSession((state) => state.todos);
   const lists = useSession((state) => state.lists);
@@ -25,7 +26,7 @@ export function PlanList({ testPrefix = 'agenda', spine = false }: { testPrefix?
 
   const rows = plan.map((item) => (
     <View key={item.id} style={spine ? styles.node : null}>
-      {spine ? <View style={styles.dot} /> : null}
+      {spine ? <View style={[styles.dot, { backgroundColor: colors.ac, shadowColor: colors.ac }]} /> : null}
       <Glass style={spine ? styles.spineCard : undefined}>
         <Row
           title={spine ? `${item.time} · ${item.title}` : item.title}
@@ -42,7 +43,7 @@ export function PlanList({ testPrefix = 'agenda', spine = false }: { testPrefix?
   if (spine) {
     return (
       <View style={styles.spine}>
-        <LinearGradient colors={[colors.ac, 'rgba(99,239,176,0.1)']} style={styles.spineLine} />
+        <LinearGradient colors={[colors.ac, colors.glassFill]} style={[styles.spineLine, { shadowColor: colors.ac }]} />
         {plan.length === 0 ? (
           <Glass>
             <Lead>{t('emptyTodos')}</Lead>
@@ -85,7 +86,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 2,
     borderRadius: 2,
-    shadowColor: colors.ac,
     shadowOpacity: 0.6,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 }
@@ -98,9 +98,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.ac,
     zIndex: 1,
-    shadowColor: colors.ac,
     shadowOpacity: 1,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 }

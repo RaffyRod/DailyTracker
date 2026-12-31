@@ -44,7 +44,12 @@ export async function prepareNotifications(): Promise<void> {
 }
 
 /** Fires one notable notification for every item that shares the same hour. */
-export async function presentGroupedAlert(time: string, titles: string[], language: 'en' | 'es'): Promise<void> {
+export async function presentGroupedAlert(
+  time: string,
+  titles: string[],
+  language: 'en' | 'es',
+  playSystemSound = true
+): Promise<void> {
   if (Platform.OS === 'web') return;
   const title =
     language === 'es'
@@ -54,6 +59,7 @@ export async function presentGroupedAlert(time: string, titles: string[], langua
     content: {
       title,
       body: titles.join('\n'),
+      sound: playSystemSound,
       vibrate: [0, 700, 180, 700, 180, 900],
       sticky: true,
       priority: AndroidNotificationPriority.MAX,

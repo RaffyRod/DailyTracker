@@ -2,15 +2,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ArchiveEntry } from '@/db/types';
 import { formatClock, formatSchedule } from '@/lib/time';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function ArchiveCard({ entry }: { entry: ArchiveEntry }) {
   const { t } = useTranslation();
+  const colors = useColors();
 
   return (
     <View testID={`archive-${entry.id}`} style={styles.entry}>
-      <Text style={styles.title}>{entry.title}</Text>
-      <Text style={styles.meta}>
+      <Text style={[styles.title, { color: colors.ice }]}>{entry.title}</Text>
+      <Text style={[styles.meta, { color: colors.mist }]}>
         {entry.kind === 'reschedule' ? t('rescheduled') : t('completed')} {formatClock(entry.completedAt)}
         {entry.scheduledAt ? ` · ${t('scheduled')} ${formatSchedule(entry.scheduledAt)}` : ''}
         {entry.previousScheduledAt
@@ -23,6 +24,6 @@ export function ArchiveCard({ entry }: { entry: ArchiveEntry }) {
 
 const styles = StyleSheet.create({
   entry: { marginBottom: 12 },
-  title: { color: colors.ice, fontSize: 16 },
-  meta: { color: colors.mist, marginTop: 4, lineHeight: 20 }
+  title: { fontSize: 16 },
+  meta: { marginTop: 4, lineHeight: 20 }
 });

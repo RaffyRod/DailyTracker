@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import { Meeting, MeetingDecision } from '@/db/types';
 import { formatClock } from '@/lib/time';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function MeetingCard({
   meeting,
@@ -13,13 +13,14 @@ export function MeetingCard({
   onDecide: (id: string, decision: MeetingDecision) => void;
 }) {
   const { t } = useTranslation();
+  const colors = useColors();
   const status =
     meeting.decision === 'taken' ? t('taken') : meeting.decision === 'skipped' ? t('skipped') : t('pending');
 
   return (
-    <View style={styles.card} testID={`meeting-${meeting.id}`}>
-      <Text style={styles.title}>{meeting.title}</Text>
-      <Text style={styles.meta}>
+    <View style={[styles.card, { borderTopColor: colors.line }]} testID={`meeting-${meeting.id}`}>
+      <Text style={[styles.title, { color: colors.ice }]}>{meeting.title}</Text>
+      <Text style={[styles.meta, { color: colors.mist }]}>
         {formatClock(meeting.scheduledAt)} · {meeting.source} · {status}
       </Text>
       <View style={styles.actions}>
@@ -36,8 +37,8 @@ export function MeetingCard({
 }
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line },
-  title: { color: colors.ice, fontSize: 16 },
-  meta: { color: colors.mist, marginBottom: 8, marginTop: 4 },
+  card: { paddingVertical: 10, borderTopWidth: 1 },
+  title: { fontSize: 16 },
+  meta: { marginBottom: 8, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' }
 });

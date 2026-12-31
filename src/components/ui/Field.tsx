@@ -1,5 +1,5 @@
 import { StyleSheet, TextInput } from 'react-native';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 type FieldProps = {
   value: string;
@@ -10,6 +10,7 @@ type FieldProps = {
 };
 
 export function Field({ value, onChangeText, placeholder, testID, compact = false }: FieldProps) {
+  const colors = useColors();
   return (
     <TextInput
       value={value}
@@ -18,7 +19,11 @@ export function Field({ value, onChangeText, placeholder, testID, compact = fals
       placeholderTextColor={colors.mist}
       accessibilityLabel={placeholder}
       testID={testID}
-      style={[styles.input, compact ? styles.compact : null]}
+      style={[
+        styles.input,
+        { color: colors.ice, backgroundColor: colors.field, borderColor: colors.line },
+        compact ? styles.compact : null
+      ]}
     />
   );
 }
@@ -28,10 +33,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: colors.ice,
-    backgroundColor: 'rgba(2,4,8,0.45)',
     borderWidth: 1,
-    borderColor: colors.line,
     marginBottom: 8
   },
   compact: { marginBottom: 0, borderRadius: 18 }

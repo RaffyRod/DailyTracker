@@ -6,7 +6,7 @@ import { buildDaySnapshot } from '@/lib/dayView';
 import { formatDayHeading } from '@/lib/time';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function MyDayWindow({
   visible,
@@ -18,6 +18,7 @@ export function MyDayWindow({
   onOpenLog: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const colors = useColors();
   const { isTablet, contentWidth } = useResponsive();
   const meetings = useSession((state) => state.meetings);
   const todos = useSession((state) => state.todos);
@@ -38,7 +39,16 @@ export function MyDayWindow({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.veil} testID="my-day-window">
-        <View style={[styles.card, { width: isTablet ? Math.min(contentWidth, 640) : '100%' }]}>
+        <View
+          style={[
+            styles.card,
+            {
+              width: isTablet ? Math.min(contentWidth, 640) : '100%',
+              backgroundColor: colors.bg,
+              borderColor: colors.line
+            }
+          ]}
+        >
           <Kicker>{formatDayHeading(i18n.language)}</Kicker>
           <Title>{t('myDay')}</Title>
           <Lead>{t('myDayLead', { day: stats.day, water: day.water, focus: day.focus })}</Lead>
@@ -71,10 +81,8 @@ const styles = StyleSheet.create({
   },
   card: {
     maxHeight: '90%',
-    backgroundColor: colors.bg,
     borderRadius: 24,
     padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)'
+    borderWidth: 1
   }
 });

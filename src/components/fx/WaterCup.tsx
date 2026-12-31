@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 type WaterCupProps = {
   glasses: number;
@@ -10,6 +10,7 @@ type WaterCupProps = {
 
 /** Glass cup whose water level animates as glasses are added. */
 export function WaterCup({ glasses, onPress }: WaterCupProps) {
+  const colors = useColors();
   const [fill] = useState(() => new Animated.Value(glasses / 8));
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function WaterCup({ glasses, onPress }: WaterCupProps) {
         <LinearGradient colors={['#7fd0ff', '#2f7dff']} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <View style={styles.labelWrap}>
-        <Text style={styles.label}>{glasses}/8</Text>
+        <Text style={[styles.label, { color: colors.ice }]}>{glasses}/8</Text>
       </View>
     </Pressable>
   );
@@ -55,5 +56,5 @@ const styles = StyleSheet.create({
   },
   water: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   labelWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  label: { color: colors.ice, fontSize: 12, fontWeight: '700' }
+  label: { fontSize: 12, fontWeight: '700' }
 });

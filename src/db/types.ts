@@ -1,4 +1,17 @@
-export type ThemeName = 'halo' | 'nexus';
+export type ThemeName =
+  | 'halo'
+  | 'perla'
+  | 'hielo'
+  | 'cobre'
+  | 'lila'
+  | 'marea'
+  | 'niebla'
+  | 'rosa'
+  | 'arena'
+  | 'oro'
+  | 'bosque'
+  | 'grafito'
+  | 'nexus';
 export type ItemStatus = 'pending' | 'done';
 export type MeetingDecision = 'pending' | 'taken' | 'skipped';
 
@@ -8,6 +21,17 @@ export type User = {
   language: 'en' | 'es';
   theme: ThemeName;
   createdAt: string;
+  alertSoundName: string | null;
+  alertSoundUri: string | null;
+  waterStartTime: string | null;
+};
+
+export type AlertSoundRecord = {
+  userId: string;
+  name: string;
+  mime: string;
+  uri: string | null;
+  payload: string | null;
 };
 
 export type Todo = {

@@ -2,7 +2,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useAnimatedNumber } from '@/components/fx/useAnimatedNumber';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 type OrbitMeterProps = {
   day: number;
@@ -21,6 +21,7 @@ function arc(radius: number, value: number) {
 /** Halo/Nexus orbit: outer day, middle habits, inner water. */
 export function OrbitMeter({ day, habits, water }: OrbitMeterProps) {
   const { t } = useTranslation();
+  const colors = useColors();
   const dayValue = useAnimatedNumber(day);
   const habitsValue = useAnimatedNumber(habits);
   const waterValue = useAnimatedNumber(water);
@@ -37,10 +38,10 @@ export function OrbitMeter({ day, habits, water }: OrbitMeterProps) {
           height={188}
           style={[
             styles.svg,
-            Platform.OS === 'web' ? ({ filter: 'drop-shadow(0 0 10px rgba(99,239,176,0.55))' } as object) : null
+            Platform.OS === 'web' ? ({ filter: `drop-shadow(0 0 10px ${colors.ac})` } as object) : null
           ]}
         >
-          <Circle cx="125" cy="125" r="112" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+          <Circle cx="125" cy="125" r="112" fill="none" stroke={colors.line} strokeWidth="10" />
           <Circle
             cx="125"
             cy="125"
@@ -52,7 +53,7 @@ export function OrbitMeter({ day, habits, water }: OrbitMeterProps) {
             strokeDasharray={outer.dasharray}
             strokeDashoffset={outer.dashoffset}
           />
-          <Circle cx="125" cy="125" r="92" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+          <Circle cx="125" cy="125" r="92" fill="none" stroke={colors.line} strokeWidth="10" />
           <Circle
             cx="125"
             cy="125"
@@ -64,7 +65,7 @@ export function OrbitMeter({ day, habits, water }: OrbitMeterProps) {
             strokeDasharray={middle.dasharray}
             strokeDashoffset={middle.dashoffset}
           />
-          <Circle cx="125" cy="125" r="72" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+          <Circle cx="125" cy="125" r="72" fill="none" stroke={colors.line} strokeWidth="10" />
           <Circle
             cx="125"
             cy="125"
@@ -77,23 +78,23 @@ export function OrbitMeter({ day, habits, water }: OrbitMeterProps) {
             strokeDashoffset={inner.dashoffset}
           />
         </Svg>
-        <View style={styles.core}>
-          <Text style={styles.percent} testID="stat-day">
+        <View style={[styles.core, { backgroundColor: colors.glassFill, borderColor: colors.line }]}>
+          <Text style={[styles.percent, { color: colors.ice }]} testID="stat-day">
             {day}%
           </Text>
-          <Text style={styles.caption}>{t('dayValidated')}</Text>
+          <Text style={[styles.caption, { color: colors.mist }]}>{t('dayValidated')}</Text>
         </View>
       </View>
       <View style={styles.legend}>
-        <Text style={styles.legendItem}>
+        <Text style={[styles.legendItem, { color: colors.mist }]}>
           <Text style={{ color: colors.ac }}>● </Text>
           {t('day')}
         </Text>
-        <Text style={styles.legendItem} testID="stat-habits">
+        <Text style={[styles.legendItem, { color: colors.mist }]} testID="stat-habits">
           <Text style={{ color: colors.water }}>● </Text>
           {t('habits')} {habits}%
         </Text>
-        <Text style={styles.legendItem} testID="stat-water">
+        <Text style={[styles.legendItem, { color: colors.mist }]} testID="stat-water">
           <Text style={{ color: colors.focus }}>● </Text>
           {t('water')} {water}%
         </Text>
@@ -113,12 +114,10 @@ const styles = StyleSheet.create({
     borderRadius: 46,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(6,10,14,0.7)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)'
+    borderWidth: 1
   },
-  percent: { color: colors.ice, fontSize: 22, fontWeight: '700' },
-  caption: { color: colors.mist, fontSize: 11, marginTop: 2 },
+  percent: { fontSize: 22, fontWeight: '700' },
+  caption: { fontSize: 11, marginTop: 2 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 8 },
-  legendItem: { color: colors.mist, fontSize: 12 }
+  legendItem: { fontSize: 12 }
 });

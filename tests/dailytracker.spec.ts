@@ -96,9 +96,25 @@ test('stops the reminder after the schedule is changed to a later hour', async (
   await expect(overlay).toBeHidden();
 });
 
+test('shows the activity alert 10 minutes before the scheduled time', async ({ page }) => {
+  await page.getByTestId('tab-todos').click();
+  await page.getByTestId('todo-title').fill('Reunión lejana');
+  await pickSchedule(page, 'todo-time', 'todo-date', 25);
+  await page.getByTestId('todo-add').click();
+  await expect(page.getByTestId('reminder-overlay')).toHaveCount(0);
+  await page.getByTestId('todo-title').fill('Salir al banco');
+  await pickSchedule(page, 'todo-time', 'todo-date', 8);
+  await page.getByTestId('todo-add').click();
+  const overlay = page.getByTestId('reminder-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.getByText('Salir al banco')).toBeVisible();
+  await expect(overlay.getByText(/faltan \d+ min/)).toBeVisible();
+  await expect(overlay.getByText('Reunión lejana')).toHaveCount(0);
+});
+
 test('groups several due items into one notable list', async ({ page }) => {
   test.setTimeout(150000);
-  const dueIn = 2;
+  const dueIn = 12;
   const due = scheduleOffset(dueIn);
   await page.getByTestId('tab-todos').click();
   await page.getByTestId('todo-title').fill('Revisar PR');
@@ -113,6 +129,49 @@ test('groups several due items into one notable list', async ({ page }) => {
   await expect(overlay.getByText('Revisar PR')).toBeVisible();
   await expect(overlay.getByText('Responder a Ana')).toBeVisible();
   await expect(overlay.getByText(`Tareas · ${due.time}`).first()).toBeVisible();
+});
+
+test('picks any hour and minute from the compact clock wheels', async ({ page }) => {
+  await page.getByTestId('tab-more').click();
+  await page.getByTestId('more-settings').click();
+  await page.getByTestId('water-start-time').click();
+  const picker = page.getByTestId('clock-picker');
+  await expect(picker.getByTestId('clock-hour-wheel')).toBeVisible();
+  await expect(picker.getByTestId('clock-minute-wheel')).toBeVisible();
+  await picker.getByTestId('clock-hour-23').click();
+  await picker.getByTestId('clock-minute-59').click();
+  await expect(picker.getByText('23:59')).toBeVisible();
+  await picker.getByTestId('clock-hour-08').click();
+  await picker.getByTestId('clock-quick-45').click();
+  await expect(picker.getByText('08:45')).toBeVisible();
+  await picker.getByTestId('clock-save').click();
+  await expect(page.getByTestId('water-start-time')).toContainText('08:45');
+});
+
+test('asks for a water start time before reminding the glasses', async ({ page }) => {
+  await expect(page.getByTestId('reminder-overlay')).toHaveCount(0);
+  await page.getByTestId('tab-today').click();
+  await expect(page.getByText('Elige la hora de inicio')).toBeVisible();
+});
+
+test('reminds to drink water from the start time chosen by the user', async ({ page }) => {
+  const start = scheduleOffset(0);
+  await page.getByTestId('tab-more').click();
+  await page.getByTestId('more-settings').click();
+  await page.getByTestId('water-start-time').click();
+  const picker = page.getByTestId('clock-picker');
+  await picker.getByTestId(`clock-hour-${start.time.slice(0, 2)}`).scrollIntoViewIfNeeded();
+  await picker.getByTestId(`clock-hour-${start.time.slice(0, 2)}`).click();
+  await picker.getByTestId(`clock-minute-${start.time.slice(3)}`).scrollIntoViewIfNeeded();
+  await picker.getByTestId(`clock-minute-${start.time.slice(3)}`).click();
+  await picker.getByTestId('clock-save').click();
+  await expect(page.getByTestId('water-start-time')).toContainText(start.time);
+  const overlay = page.getByTestId('reminder-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.getByText('Toma un vaso de agua')).toBeVisible();
+  await expect(overlay.getByText('Vaso 1 de 8')).toBeVisible();
+  await page.getByTestId('alert-water-add').click();
+  await expect(page.getByTestId('stat-water')).toContainText('13%');
 });
 
 test('shows my day after calendars load and tracks progress in the log', async ({ page }) => {
@@ -148,6 +207,27 @@ test('validates Gmail and Outlook meetings before they enter the plan', async ({
   await expect(page.getByTestId(/agenda-/).filter({ hasText: 'Dentista' })).toHaveCount(0);
 });
 
+test('uses a chosen audio file when a task alert appears', async ({ page }) => {
+  await page.getByTestId('tab-more').click();
+  await page.getByTestId('more-settings').click();
+  await expect(page.getByTestId('alert-sound-name')).toHaveText('Sonido del teléfono');
+  const chooserPromise = page.waitForEvent('filechooser');
+  await page.getByTestId('alert-sound-pick').click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles('tests/fixtures/alert-tone.wav');
+  await expect(page.getByTestId('alert-sound-name')).toHaveText('alert-tone.wav');
+  await page.getByTestId('alert-sound-preview').click();
+  await page.getByTestId('tab-todos').click();
+  await page.getByTestId('todo-title').fill('Tomar medicina');
+  await pickSchedule(page, 'todo-time', 'todo-date');
+  await page.getByTestId('todo-add').click();
+  const overlay = page.getByTestId('reminder-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.getByTestId('alert-sound-playing')).toHaveText('alert-tone.wav');
+  await overlay.getByRole('button', { name: 'Hecho' }).click();
+  await expect(overlay).toBeHidden();
+});
+
 test('switches language to English and theme to Nexus', async ({ page }) => {
   await page.getByTestId('tab-more').click();
   await page.getByTestId('more-settings').click();
@@ -157,6 +237,17 @@ test('switches language to English and theme to Nexus', async ({ page }) => {
   await page.getByTestId('tab-today').click();
   await expect(page.getByText(expectedGreeting('Raffy', 'en'))).toBeVisible();
   await expect(page.getByTestId('nexus-hexes')).toBeVisible();
+});
+
+test('switches to the Perla glass theme from settings', async ({ page }) => {
+  await page.getByTestId('tab-more').click();
+  await page.getByTestId('more-settings').click();
+  await expect(page.getByTestId('theme-perla')).toBeVisible();
+  await expect(page.getByTestId('theme-grafito')).toBeVisible();
+  await page.getByTestId('theme-perla').click();
+  await page.getByTestId('tab-today').click();
+  await expect(page.getByText(expectedGreeting('Raffy'))).toBeVisible();
+  await expect(page.getByTestId('stat-day')).toBeVisible();
 });
 
 test('keeps each user archive isolated', async ({ page }) => {

@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Glass, Lead, Row } from '@/components/ui';
 import { PlanItem, buildPlan, firstCluster } from '@/lib/plan';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function PlanCard() {
   const { t } = useTranslation();
+  const colors = useColors();
   const meetings = useSession((state) => state.meetings);
   const todos = useSession((state) => state.todos);
   const lists = useSession((state) => state.lists);
@@ -26,7 +27,7 @@ export function PlanCard() {
 
   return (
     <Glass>
-      <Text style={styles.section}>
+      <Text style={[styles.section, { color: colors.ice }]}>
         {t('today')} · {stats.plan}%
       </Text>
       {plan.length === 0 ? <Lead>{t('emptyTodos')}</Lead> : null}
@@ -47,5 +48,5 @@ export function PlanCard() {
 }
 
 const styles = StyleSheet.create({
-  section: { color: colors.ice, fontSize: 18, marginBottom: 8, fontWeight: '400' }
+  section: { fontSize: 18, marginBottom: 8, fontWeight: '400' }
 });

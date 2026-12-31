@@ -1,6 +1,6 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 const TAB_ORDER = ['index', 'agenda', 'todos', 'habits', 'more'];
 const MORE_ROUTES = new Set(['more', 'archive', 'calendars', 'vitacora', 'settings', 'focus']);
@@ -16,9 +16,10 @@ type DockBarProps = {
   navigateToTab: (routeKey: string) => void;
 };
 
-/** Glass dock with a lit pill for the active Halo/Nexus tab. */
+/** Glass dock with a lit pill for the active tab. */
 export function DockBar({ state, descriptors, emitter, navigateToTab }: DockBarProps) {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   const visible = TAB_ORDER.map((name) => state.routes.find((route) => route.name === name)).filter(
     (route): route is DockRoute => Boolean(route)
   );
@@ -27,7 +28,17 @@ export function DockBar({ state, descriptors, emitter, navigateToTab }: DockBarP
 
   return (
     <View pointerEvents="box-none" style={[styles.slot, { paddingBottom: bottomGap, minHeight: 72 + bottomGap }]}>
-      <View style={styles.dock} collapsable={false}>
+      <View
+        style={[
+          styles.dock,
+          {
+            backgroundColor: colors.glassFill,
+            borderColor: colors.glassBorder,
+            shadowColor: colors.ac
+          }
+        ]}
+        collapsable={false}
+      >
         {visible.map((route) => {
           const focused = route.name === 'more' ? MORE_ROUTES.has(current) : current === route.name;
           const options = descriptors[route.key].options;
@@ -45,9 +56,13 @@ export function DockBar({ state, descriptors, emitter, navigateToTab }: DockBarP
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!event.defaultPrevented) navigateToTab(route.key);
               }}
-              style={[styles.tab, focused ? styles.tabOn : null]}
+              style={[styles.tab, focused ? { backgroundColor: colors.ac } : null]}
             >
-              <Text style={[styles.label, focused ? styles.labelOn : null]}>{label}</Text>
+              <Text
+                style={[styles.label, { color: focused ? colors.ink : colors.mist }, focused ? styles.labelOn : null]}
+              >
+                {label}
+              </Text>
             </Pressable>
           );
         })}
@@ -75,12 +90,9 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 6,
     borderRadius: 22,
-    backgroundColor: 'rgba(8,12,16,0.62)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
     elevation: 16,
     ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(16px)' } as object) : {}),
-    shadowColor: colors.ac,
     shadowOpacity: 0.22,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 0 }
@@ -92,7 +104,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  tabOn: { backgroundColor: colors.ac },
-  label: { color: colors.mist, fontSize: 12 },
-  labelOn: { color: colors.ink, fontWeight: '700' }
+  label: { fontSize: 12 },
+  labelOn: { fontWeight: '700' }
 });

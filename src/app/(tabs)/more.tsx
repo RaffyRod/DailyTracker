@@ -33,7 +33,7 @@ export default function MoreScreen() {
         <Row title={t('focus')} meta={t('focus')} testID="more-focus" onPress={() => router.push('/(tabs)/focus')} />
         <Row
           title={t('settings')}
-          meta={`${t('language')} · ${t('theme')}`}
+          meta={`${t('language')} · ${t('theme')} · ${t('alertSound')}`}
           testID="more-settings"
           onPress={() => router.push('/(tabs)/settings')}
         />

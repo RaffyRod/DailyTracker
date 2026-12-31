@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   language TEXT NOT NULL,
   theme TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  water_start_time TEXT
 );
 CREATE TABLE IF NOT EXISTS todos (
   id TEXT PRIMARY KEY NOT NULL,
@@ -65,6 +66,13 @@ CREATE TABLE IF NOT EXISTS task_list_items (
   status TEXT NOT NULL,
   completed_at TEXT
 );
+CREATE TABLE IF NOT EXISTS alert_sounds (
+  user_id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  uri TEXT,
+  payload TEXT
+);
 CREATE TABLE IF NOT EXISTS archive (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,
@@ -82,6 +90,10 @@ export async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (database) return database;
   database = await SQLite.openDatabaseAsync('dailytracker.db');
   await database.execAsync(SCHEMA);
+  const columns = await database.getAllAsync<{ name: string }>('PRAGMA table_info(users)');
+  if (!columns.some((column) => column.name === 'water_start_time')) {
+    await database.execAsync('ALTER TABLE users ADD COLUMN water_start_time TEXT');
+  }
   return database;
 }
 
@@ -90,6 +102,7 @@ export async function resetDb(): Promise<void> {
   const db = await getDb();
   await db.execAsync(`
     DELETE FROM archive;
+    DELETE FROM alert_sounds;
     DELETE FROM task_list_items;
     DELETE FROM task_lists;
     DELETE FROM day_state;

@@ -1,17 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function Stat({ label, value, testID }: { label: string; value: string; testID?: string }) {
+  const colors = useColors();
   return (
     <View style={styles.stat} testID={testID}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={[styles.statValue, { color: colors.ice }]}>{value}</Text>
+      <Text style={[styles.statLabel, { color: colors.mist }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', paddingVertical: 8 },
-  statValue: { color: colors.ice, fontSize: 22 },
-  statLabel: { color: colors.mist, marginTop: 4, fontSize: 12 }
+  statValue: { fontSize: 22 },
+  statLabel: { marginTop: 4, fontSize: 12 }
 });

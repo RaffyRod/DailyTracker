@@ -3,7 +3,7 @@ import { Animated, DimensionValue, StyleSheet, View, ViewStyle } from 'react-nat
 import { useTranslation } from 'react-i18next';
 import { AuroraSky } from '@/components/fx/AuroraSky';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 const testing = process.env.EXPO_PUBLIC_TEST === '1';
 
@@ -124,9 +124,14 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 export function BootSkeleton() {
   const { t } = useTranslation();
   const { contentWidth, pagePadding, isTablet } = useResponsive();
+  const colors = useColors();
 
   return (
-    <View style={styles.screen} testID="app-skeleton" accessibilityLabel={t('loadingDay')}>
+    <View
+      style={[styles.screen, { backgroundColor: colors.bg }]}
+      testID="app-skeleton"
+      accessibilityLabel={t('loadingDay')}
+    >
       <AuroraSky />
       <View
         style={[
@@ -145,7 +150,7 @@ export function BootSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1 },
   inner: { alignSelf: 'center', maxWidth: 920, width: '100%' },
   bone: {
     overflow: 'hidden',
@@ -174,7 +179,7 @@ const styles = StyleSheet.create({
   line: { marginBottom: 10 },
   meters: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
-  listSplit: { borderTopWidth: 1, borderTopColor: colors.line },
+  listSplit: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' },
   listCopy: { flex: 1, gap: 6 },
   meta: { marginTop: 6 }
 });

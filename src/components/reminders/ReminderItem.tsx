@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScheduleFields } from '@/components/schedule/ScheduleFields';
 import { Button } from '@/components/ui';
 import { AlertItem } from '@/lib/alerts';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function ReminderItem({
   item,
@@ -12,6 +12,7 @@ export function ReminderItem({
   nextTime,
   onDone,
   onEdit,
+  onLater,
   onChangeDate,
   onChangeTime,
   onSaveTime
@@ -22,23 +23,36 @@ export function ReminderItem({
   nextTime: string;
   onDone: () => void;
   onEdit: () => void;
+  onLater?: () => void;
   onChangeDate: (value: string) => void;
   onChangeTime: (value: string) => void;
   onSaveTime: () => void;
 }) {
   const { t } = useTranslation();
+  const colors = useColors();
+  const water = item.kind === 'water';
 
   return (
     <View style={styles.item} testID={`alert-${item.id}`}>
-      <Text style={styles.title}>{item.title}</Text>
-      <Text style={styles.meta}>
-        {item.meta} · {item.time}
+      <Text style={[styles.title, { color: colors.ice }]}>{item.title}</Text>
+      <Text style={[styles.meta, { color: colors.mist }]}>
+        {water
+          ? item.meta
+          : `${item.meta} · ${item.time}${item.minutesLeft > 0 ? ` · ${t('reminderLead', { count: item.minutesLeft })}` : ''}`}
       </Text>
       <View style={styles.actions}>
-        <Button label={t('done')} testID={`alert-done-${item.id}`} onPress={onDone} />
-        <Button label={t('changeTime')} tone="ghost" testID={`alert-move-${item.id}`} onPress={onEdit} />
+        <Button
+          label={water ? t('addWater') : t('done')}
+          testID={water ? 'alert-water-add' : `alert-done-${item.id}`}
+          onPress={onDone}
+        />
+        {water ? (
+          <Button label={t('waterLater')} tone="ghost" testID="alert-water-later" onPress={() => onLater?.()} />
+        ) : (
+          <Button label={t('changeTime')} tone="ghost" testID={`alert-move-${item.id}`} onPress={onEdit} />
+        )}
       </View>
-      {editing ? (
+      {editing && !water ? (
         <View>
           <ScheduleFields
             date={nextDate}
@@ -57,7 +71,7 @@ export function ReminderItem({
 
 const styles = StyleSheet.create({
   item: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,93,115,0.35)' },
-  title: { color: colors.ice, fontSize: 18, fontWeight: '700' },
-  meta: { color: colors.mist, marginTop: 2, marginBottom: 8 },
+  title: { fontSize: 18, fontWeight: '700' },
+  meta: { marginTop: 2, marginBottom: 8 },
   actions: { flexDirection: 'row', gap: 8, marginBottom: 8, flexWrap: 'wrap' }
 });

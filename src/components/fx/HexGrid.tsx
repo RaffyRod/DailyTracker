@@ -2,26 +2,27 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Polygon, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 const POINTS = '25,2 75,2 98,50 75,98 25,98 2,50';
 
 function HexCell({ value, label }: { value: number; label: string }) {
+  const colors = useColors();
   const fillId = `hex-${label.replace(/\s+/g, '-')}`;
   return (
     <View style={styles.cell}>
       <Svg viewBox="0 0 100 100" width="100%" height={78}>
         <Defs>
           <LinearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#63efb0" stopOpacity="0.28" />
-            <Stop offset="1" stopColor="#081216" stopOpacity="0.92" />
+            <Stop offset="0" stopColor={colors.ac} stopOpacity="0.28" />
+            <Stop offset="1" stopColor={colors.bg} stopOpacity="0.92" />
           </LinearGradient>
         </Defs>
-        <Polygon points={POINTS} fill={`url(#${fillId})`} stroke="rgba(99,239,176,0.45)" strokeWidth="2" />
+        <Polygon points={POINTS} fill={`url(#${fillId})`} stroke={colors.ac} strokeWidth="2" />
       </Svg>
       <View style={styles.copy}>
-        <Text style={styles.value}>{value}%</Text>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.value, { color: colors.ice }]}>{value}%</Text>
+        <Text style={[styles.label, { color: colors.mist }]}>{label}</Text>
       </View>
     </View>
   );
@@ -48,6 +49,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 },
   cell: { width: '33.33%', alignItems: 'center', justifyContent: 'center', minHeight: 86 },
   copy: { position: 'absolute', alignItems: 'center' },
-  value: { color: colors.ice, fontSize: 16, fontWeight: '700' },
-  label: { color: '#d7ffe9', fontSize: 11, marginTop: 2 }
+  value: { fontSize: 16, fontWeight: '700' },
+  label: { fontSize: 11, marginTop: 2 }
 });

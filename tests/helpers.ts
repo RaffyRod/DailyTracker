@@ -1,4 +1,5 @@
 import { expect, Page } from '@playwright/test';
+import { expectedWaterGlasses } from '../src/lib/water';
 
 /** Returns the Halo/Nexus greeting shown for the current local hour. */
 export function expectedGreeting(name: string, language: 'en' | 'es' = 'es'): string {
@@ -22,7 +23,7 @@ export async function closeMyDay(page: Page): Promise<void> {
 }
 
 /** Opens a clean DailyTracker session and finishes onboarding. */
-export async function startFresh(page: Page, name = 'Raffy', language: 'en' | 'es' = 'es') {
+export async function startFresh(page: Page, name = 'Raffy', language: 'en' | 'es' = 'es', postponeWater = true) {
   await page.goto('/?reset=1');
   await page.getByTestId('app-skeleton').waitFor({ state: 'hidden' });
   await page.getByTestId('onboarding-name').waitFor();
@@ -30,6 +31,10 @@ export async function startFresh(page: Page, name = 'Raffy', language: 'en' | 'e
   await page.getByTestId('onboarding-name').fill(name);
   await page.getByTestId('onboarding-start').click();
   await page.getByTestId('stat-day').waitFor();
+  if (!postponeWater || expectedWaterGlasses(null) === 0) return;
+  await expect(page.getByTestId('alert-water-later')).toBeVisible();
+  await page.getByTestId('alert-water-later').click();
+  await expect(page.getByTestId('reminder-overlay')).toBeHidden();
 }
 
 /** Returns the current local time as HH:mm, optionally shifted by minutes. */
@@ -68,7 +73,9 @@ export async function pickSchedule(
   const [hour, minute] = target.time.split(':');
   await page.getByTestId(timeTestID).click();
   const picker = page.getByTestId('clock-picker');
+  await picker.getByTestId(`clock-hour-${hour}`).scrollIntoViewIfNeeded();
   await picker.getByTestId(`clock-hour-${hour}`).click();
+  await picker.getByTestId(`clock-minute-${minute}`).scrollIntoViewIfNeeded();
   await picker.getByTestId(`clock-minute-${minute}`).click();
   await picker.getByTestId('clock-save').click();
 }

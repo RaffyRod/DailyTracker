@@ -4,10 +4,11 @@ import { Glass, Kicker, Lead, Row, Screen, Title } from '@/components/ui';
 import { buildDaySnapshot, buildVitacora } from '@/lib/dayView';
 import { clock } from '@/lib/time';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export default function VitacoraScreen() {
   const { t } = useTranslation();
+  const colors = useColors();
   const meetings = useSession((state) => state.meetings);
   const todos = useSession((state) => state.todos);
   const lists = useSession((state) => state.lists);
@@ -37,7 +38,7 @@ export default function VitacoraScreen() {
         {lines.map((line, index) => (
           <View key={line.id} testID={`vitacora-${line.id}`}>
             {line.id === 'now-marker' ? (
-              <Text style={styles.now}>
+              <Text style={[styles.now, { color: colors.ac }]}>
                 {line.title} · {line.meta}
               </Text>
             ) : (
@@ -52,7 +53,6 @@ export default function VitacoraScreen() {
 
 const styles = StyleSheet.create({
   now: {
-    color: colors.ac,
     fontWeight: '700',
     letterSpacing: 0.6,
     paddingVertical: 10

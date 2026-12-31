@@ -7,7 +7,7 @@ import '@/i18n';
 import { BootSkeleton } from '@/components/fx/Skeleton';
 import { ReminderHost } from '@/components/reminders/ReminderHost';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -19,6 +19,7 @@ export default function RootLayout() {
   const boot = useSession((state) => state.boot);
   const resetForTests = useSession((state) => state.resetForTests);
   const ready = useSession((state) => state.ready);
+  const colors = useColors();
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -26,7 +27,7 @@ export default function RootLayout() {
       document.body.style.background = colors.bg;
       document.body.style.fontFamily = '"Segoe UI", system-ui, sans-serif';
     }
-  }, []);
+  }, [colors.bg]);
 
   useEffect(() => {
     const start = async () => {
@@ -46,7 +47,7 @@ export default function RootLayout() {
   if (!ready) {
     return (
       <>
-        <StatusBar style="light" />
+        <StatusBar style={colors.light ? 'dark' : 'light'} />
         <BootSkeleton />
       </>
     );
@@ -54,7 +55,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={colors.light ? 'dark' : 'light'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },

@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 import { Glass, Lead, Row } from '@/components/ui';
 import { DayLine } from '@/lib/dayView';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export function DaySection({
   title,
@@ -14,9 +14,10 @@ export function DaySection({
   lines: DayLine[];
   prefix: string;
 }) {
+  const colors = useColors();
   return (
     <Glass>
-      <Text style={styles.section}>{title}</Text>
+      <Text style={[styles.section, { color: colors.ice }]}>{title}</Text>
       {lines.length === 0 ? <Lead>{empty}</Lead> : null}
       {lines.map((line, index) => (
         <Row
@@ -33,5 +34,5 @@ export function DaySection({
 }
 
 const styles = StyleSheet.create({
-  section: { color: colors.ice, fontSize: 18, marginBottom: 8, fontWeight: '400' }
+  section: { fontSize: 18, marginBottom: 8, fontWeight: '400' }
 });

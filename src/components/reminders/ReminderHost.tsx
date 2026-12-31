@@ -1,27 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 import { ReminderItem } from '@/components/reminders/ReminderItem';
 import { useResponsive } from '@/hooks/useResponsive';
-import { AlertItem, collectDueAlerts, groupAlertsByTime } from '@/lib/alerts';
+import { AlertItem, collectDueAlerts, collectWaterAlert, groupAlertsByTime } from '@/lib/alerts';
+import { WATER_GOAL } from '@/lib/water';
 import { clock, dayKey } from '@/lib/time';
+import { startAlertSound, stopAlertSound } from '@/services/alertSound';
 import { presentGroupedAlert } from '@/services/notify';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 /** Shows one high-attention grouped alert until the user finishes or reschedules it. */
 export function ReminderHost() {
   const { t, i18n } = useTranslation();
+  const colors = useColors();
   const { isTablet, contentWidth } = useResponsive();
   const user = useSession((state) => state.user);
   const todos = useSession((state) => state.todos);
   const meetings = useSession((state) => state.meetings);
   const lists = useSession((state) => state.lists);
   const listItems = useSession((state) => state.listItems);
+  const day = useSession((state) => state.day);
+  const waterSnoozeUntil = useSession((state) => state.waterSnoozeUntil);
   const markTodoDone = useSession((state) => state.markTodoDone);
   const markMeetingDone = useSession((state) => state.markMeetingDone);
   const markListDone = useSession((state) => state.markListDone);
+  const addWater = useSession((state) => state.addWater);
+  const postponeWater = useSession((state) => state.postponeWater);
   const moveTodo = useSession((state) => state.moveTodo);
   const moveMeeting = useSession((state) => state.moveMeeting);
   const moveList = useSession((state) => state.moveList);
@@ -37,10 +44,18 @@ export function ReminderHost() {
     return () => clearInterval(timer);
   }, []);
 
-  const items = useMemo(
-    () => collectDueAlerts(todos, meetings, lists, listItems, t('todos'), t('lists'), new Date(now)),
-    [listItems, lists, meetings, now, t, todos]
-  );
+  const items = useMemo(() => {
+    const activities = collectDueAlerts(todos, meetings, lists, listItems, t('todos'), t('lists'), new Date(now));
+    const water = collectWaterAlert(
+      day.water,
+      waterSnoozeUntil,
+      user?.waterStartTime ?? null,
+      t('waterReminder'),
+      t('waterGlass', { count: day.water + 1, goal: WATER_GOAL }),
+      new Date(now)
+    );
+    return water ? [...activities, water] : activities;
+  }, [day.water, listItems, lists, meetings, now, t, todos, user?.waterStartTime, waterSnoozeUntil]);
   const itemKey = items.map((item) => item.id).join('|');
   const open = Boolean(user) && items.length > 0;
 
@@ -60,15 +75,26 @@ export function ReminderHost() {
     if (!open || announced.current === itemKey) return;
     announced.current = itemKey;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    const customSound = Boolean(user?.alertSoundUri) && AppState.currentState === 'active';
     const groups = groupAlertsByTime(items);
     Object.entries(groups).forEach(([time, group]) => {
       presentGroupedAlert(
         time,
         group.map((item) => item.title),
-        i18n.language === 'es' ? 'es' : 'en'
+        i18n.language === 'es' ? 'es' : 'en',
+        !customSound
       );
     });
-  }, [i18n.language, itemKey, items, open]);
+  }, [i18n.language, itemKey, items, open, user?.alertSoundUri]);
+
+  useEffect(() => {
+    if (!open || !user?.alertSoundUri) {
+      stopAlertSound();
+      return;
+    }
+    void startAlertSound(user.alertSoundUri, true);
+    return () => stopAlertSound();
+  }, [open, user?.alertSoundUri]);
 
   if (!open) return null;
 
@@ -77,6 +103,7 @@ export function ReminderHost() {
   const markDone = (item: AlertItem) => {
     if (item.kind === 'todo') markTodoDone(item.id);
     else if (item.kind === 'meeting') markMeetingDone(item.id);
+    else if (item.kind === 'water') addWater();
     else markListDone(item.id);
   };
 
@@ -94,12 +121,27 @@ export function ReminderHost() {
         <View style={[styles.card, { width: isTablet ? Math.min(contentWidth, 560) : '100%' }]}>
           <Animated.View style={[styles.flash, { opacity: pulse }]} />
           <Animated.Text style={[styles.banner, { opacity: pulse }]}>{t('reminderBanner')}</Animated.Text>
-          <Text style={styles.kicker}>{t('reminderNow', { time: clock() })}</Text>
+          <Text style={styles.kicker}>
+            {items.some((item) => item.kind !== 'water' && item.minutesLeft > 0)
+              ? t('reminderSoon', {
+                  count: Math.min(...items.filter((item) => item.kind !== 'water').map((item) => item.minutesLeft))
+                })
+              : t('reminderNow', { time: clock() })}
+          </Text>
+          {user?.alertSoundUri ? (
+            <Text style={styles.kicker} testID="alert-sound-playing">
+              {user.alertSoundName}
+            </Text>
+          ) : null}
           <ScrollView>
             {Object.entries(groups).map(([time, group]) => (
-              <View key={time}>
-                <Text style={styles.title}>
-                  {group.length > 1 ? t('reminderMany', { count: group.length }) : t('reminderOne')}
+              <View key={time || 'water'}>
+                <Text style={[styles.title, { color: colors.ice }]}>
+                  {group[0]?.kind === 'water'
+                    ? t('water')
+                    : group.length > 1
+                      ? t('reminderMany', { count: group.length })
+                      : t('reminderOne')}
                 </Text>
                 {group.map((item) => (
                   <ReminderItem
@@ -109,6 +151,7 @@ export function ReminderHost() {
                     nextDate={nextDate}
                     nextTime={nextTime}
                     onDone={() => markDone(item)}
+                    onLater={() => postponeWater()}
                     onEdit={() => {
                       setEditing(item.id);
                       setNextDate(dayKey());
@@ -122,7 +165,11 @@ export function ReminderHost() {
               </View>
             ))}
           </ScrollView>
-          <Text style={styles.lead}>{t('reminderStay')}</Text>
+          <Text style={styles.lead}>
+            {items.some((item) => item.kind === 'water') && items.every((item) => item.kind === 'water')
+              ? t('waterStay')
+              : t('reminderStay')}
+          </Text>
         </View>
       </View>
     </Modal>
@@ -174,6 +221,6 @@ const styles = StyleSheet.create({
     fontSize: 13
   },
   kicker: { color: '#ffd0d6', letterSpacing: 1.2, textTransform: 'uppercase', fontSize: 12 },
-  title: { color: colors.ice, fontSize: 28, marginVertical: 8, fontWeight: '800' },
+  title: { fontSize: 28, marginVertical: 8, fontWeight: '800' },
   lead: { color: '#ffd0d6', marginTop: 8, fontWeight: '600' }
 });

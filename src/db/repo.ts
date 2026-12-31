@@ -1,5 +1,6 @@
 import { getDb } from './client';
 import {
+  AlertSoundRecord,
   ArchiveEntry,
   DayState,
   Habit,
@@ -12,16 +13,20 @@ import {
   User
 } from './types';
 import { dayKey, uid } from '@/lib/time';
+import { isThemeName } from '@/theme/palettes';
 
 const DEFAULT_HABIT_TITLES = ['Estirar 10 min', 'Leer 20 páginas', 'Creatina', 'Caminar'];
 
-function mapUser(row: Record<string, string>): User {
+function mapUser(row: Record<string, string | null>): User {
   return {
-    id: row.id,
-    name: row.name,
+    id: String(row.id),
+    name: String(row.name),
     language: row.language as User['language'],
-    theme: row.theme as ThemeName,
-    createdAt: row.created_at
+    theme: isThemeName(row.theme) ? row.theme : 'halo',
+    createdAt: String(row.created_at),
+    alertSoundName: null,
+    alertSoundUri: null,
+    waterStartTime: row.water_start_time ?? null
   };
 }
 
@@ -104,28 +109,66 @@ export async function createUser(name: string, language: User['language'], theme
     name,
     language,
     theme,
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    alertSoundName: null,
+    alertSoundUri: null,
+    waterStartTime: null
   };
   await db.runAsync(
-    'INSERT INTO users (id, name, language, theme, created_at) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO users (id, name, language, theme, created_at, water_start_time) VALUES (?, ?, ?, ?, ?, ?)',
     user.id,
     user.name,
     user.language,
     user.theme,
-    user.createdAt
+    user.createdAt,
+    user.waterStartTime
   );
   await setMeta(`clearedDefaultHabits:${user.id}`, '1');
   await setMeta('activeUserId', user.id);
   return user;
 }
 
+export async function getAlertSound(userId: string): Promise<AlertSoundRecord | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<Record<string, string | null>>(
+    'SELECT user_id, name, mime, uri, payload FROM alert_sounds WHERE user_id = ?',
+    userId
+  );
+  if (!row) return null;
+  return {
+    userId: String(row.user_id),
+    name: String(row.name),
+    mime: String(row.mime),
+    uri: row.uri,
+    payload: row.payload
+  };
+}
+
+export async function saveAlertSound(record: AlertSoundRecord): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT OR REPLACE INTO alert_sounds (user_id, name, mime, uri, payload) VALUES (?, ?, ?, ?, ?)',
+    record.userId,
+    record.name,
+    record.mime,
+    record.uri,
+    record.payload
+  );
+}
+
+export async function clearAlertSoundRecord(userId: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM alert_sounds WHERE user_id = ?', userId);
+}
+
 export async function updateUser(user: User): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    'UPDATE users SET name = ?, language = ?, theme = ? WHERE id = ?',
+    'UPDATE users SET name = ?, language = ?, theme = ?, water_start_time = ? WHERE id = ?',
     user.name,
     user.language,
     user.theme,
+    user.waterStartTime,
     user.id
   );
 }

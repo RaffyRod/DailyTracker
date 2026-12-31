@@ -4,10 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuroraSky } from '@/components/fx/AuroraSky';
 import { FadeIn } from '@/components/fx/FadeIn';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useColors } from '@/theme/useColors';
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const { contentWidth, pagePadding, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   const content = (
     <FadeIn>
       <View
@@ -27,7 +29,7 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   );
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <AuroraSky />
       {scroll ? (
         <ScrollView
@@ -50,7 +52,7 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#05070b' },
+  screen: { flex: 1 },
   layer: { flex: 1 },
   scroll: { alignItems: 'center', paddingBottom: 128 },
   inner: { alignSelf: 'center', maxWidth: 920 }

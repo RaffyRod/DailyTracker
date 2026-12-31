@@ -36,6 +36,14 @@ import {
   Todo,
   User
 } from '@/db/types';
+import {
+  AlertSoundPickStatus,
+  loadAlertSound,
+  pickAndStoreAlertSound,
+  removeAlertSound,
+  startAlertSound,
+  stopAlertSound
+} from '@/services/alertSound';
 import { draftsToMeetings, loadPhoneMeetings } from '@/services/calendar';
 import { prepareNotifications } from '@/services/notify';
 import { computeStats, Stats } from '@/services/stats';
@@ -54,6 +62,7 @@ type SessionState = {
   listItems: TaskListItem[];
   archive: ArchiveEntry[];
   day: DayState;
+  waterSnoozeUntil: string | null;
   stats: Stats;
   boot: () => Promise<void>;
   resetForTests: () => Promise<void>;
@@ -62,6 +71,10 @@ type SessionState = {
   addUser: (name: string) => Promise<void>;
   setLanguage: (language: User['language']) => Promise<void>;
   setTheme: (theme: ThemeName) => Promise<void>;
+  setWaterStart: (time: string) => Promise<void>;
+  chooseAlertSound: () => Promise<AlertSoundPickStatus>;
+  clearAlertSound: () => Promise<void>;
+  previewAlertSound: () => Promise<void>;
   createTodo: (title: string, date?: string, time?: string) => Promise<void>;
   markTodoDone: (id: string) => Promise<void>;
   moveTodo: (id: string, date: string, time: string) => Promise<void>;
@@ -77,6 +90,7 @@ type SessionState = {
   createHabit: (title: string) => Promise<void>;
   markHabit: (id: string) => Promise<void>;
   addWater: () => Promise<void>;
+  postponeWater: () => Promise<void>;
   bumpFocus: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -105,6 +119,7 @@ export const useSession = create<SessionState>((set, get) => ({
   listItems: [],
   archive: [],
   day: emptyDay,
+  waterSnoozeUntil: null,
   stats: emptyStats,
 
   boot: async () => {
@@ -113,7 +128,7 @@ export const useSession = create<SessionState>((set, get) => ({
     const user = activeId ? await getUser(activeId) : null;
     if (!user) {
       await i18n.changeLanguage(detectLanguage());
-      set({ ready: true, hydrating: false, user: null, users: await listUsers() });
+      set({ ready: true, hydrating: false, user: null, users: await listUsers(), waterSnoozeUntil: null });
       return;
     }
     set({ ready: true, hydrating: false, ...(await loadUserData(user)) });
@@ -121,6 +136,7 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   resetForTests: async () => {
+    stopAlertSound();
     await resetDb();
     await i18n.changeLanguage(detectLanguage());
     set({
@@ -135,6 +151,7 @@ export const useSession = create<SessionState>((set, get) => ({
       listItems: [],
       archive: [],
       day: emptyDay,
+      waterSnoozeUntil: null,
       stats: emptyStats
     });
   },
@@ -183,6 +200,39 @@ export const useSession = create<SessionState>((set, get) => ({
     const next = { ...user, theme };
     await updateUser(next);
     set({ user: next });
+  },
+
+  setWaterStart: async (time) => {
+    const user = get().user;
+    if (!user || !time) return;
+    const next = { ...user, waterStartTime: time };
+    await updateUser(next);
+    await setMeta(`waterSnooze:${user.id}:${dayKey()}`, '');
+    set({ user: next, waterSnoozeUntil: null });
+  },
+
+  chooseAlertSound: async () => {
+    const user = get().user;
+    if (!user) return 'failed';
+    const result = await pickAndStoreAlertSound(user.id);
+    if (result.status !== 'saved') return result.status;
+    set({ user: { ...user, alertSoundName: result.name, alertSoundUri: result.uri } });
+    return 'saved';
+  },
+
+  clearAlertSound: async () => {
+    const user = get().user;
+    if (!user) return;
+    stopAlertSound();
+    await removeAlertSound(user.id);
+    set({ user: { ...user, alertSoundName: null, alertSoundUri: null } });
+  },
+
+  previewAlertSound: async () => {
+    const user = get().user;
+    const sound = user?.alertSoundUri ? { uri: user.alertSoundUri } : user ? await loadAlertSound(user.id) : null;
+    if (!sound?.uri) return;
+    await startAlertSound(sound.uri, false);
   },
 
   createTodo: async (title, date, time) => {
@@ -352,6 +402,14 @@ export const useSession = create<SessionState>((set, get) => ({
     set({ day, stats: withStats({ ...get(), day }) });
     await setDayState(user.id, day);
     void get().refresh();
+  },
+
+  postponeWater: async () => {
+    const user = get().user;
+    if (!user) return;
+    const until = new Date(Date.now() + 30 * 60000).toISOString();
+    await setMeta(`waterSnooze:${user.id}:${dayKey()}`, until);
+    set({ waterSnoozeUntil: until });
   },
 
   bumpFocus: async () => {

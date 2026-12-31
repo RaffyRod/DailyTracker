@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { dayKey } from '@/lib/time';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 type DatePickerProps = {
   value: string;
@@ -18,20 +18,21 @@ function shiftDay(day: string, amount: number): string {
 /** Lets the user pick a calendar day without typing it. */
 export function DatePicker({ value, onChange, testID = 'todo-date' }: DatePickerProps) {
   const { t } = useTranslation();
+  const colors = useColors();
   const day = value || dayKey();
 
   return (
-    <View style={styles.wrap} testID={testID}>
-      <Text style={styles.label}>{t('todoDate')}</Text>
+    <View style={[styles.wrap, { backgroundColor: colors.field, borderColor: colors.line }]} testID={testID}>
+      <Text style={[styles.label, { color: colors.mist }]}>{t('todoDate')}</Text>
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('pickDate')}
           testID={`${testID}-prev`}
           onPress={() => onChange(shiftDay(day, -1))}
-          style={styles.nav}
+          style={[styles.nav, { backgroundColor: colors.ghost }]}
         >
-          <Text style={styles.navText}>‹</Text>
+          <Text style={[styles.navText, { color: colors.ice }]}>‹</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -40,16 +41,16 @@ export function DatePicker({ value, onChange, testID = 'todo-date' }: DatePicker
           onPress={() => onChange(dayKey())}
           style={styles.day}
         >
-          <Text style={styles.dayText}>{day}</Text>
+          <Text style={[styles.dayText, { color: colors.ice }]}>{day}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('pickDate')}
           testID={`${testID}-next`}
           onPress={() => onChange(shiftDay(day, 1))}
-          style={styles.nav}
+          style={[styles.nav, { backgroundColor: colors.ghost }]}
         >
-          <Text style={styles.navText}>›</Text>
+          <Text style={[styles.navText, { color: colors.ice }]}>›</Text>
         </Pressable>
       </View>
     </View>
@@ -61,22 +62,19 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: 'rgba(2,4,8,0.45)',
     borderWidth: 1,
-    borderColor: colors.line,
     marginBottom: 8
   },
-  label: { color: colors.mist, fontSize: 12, marginBottom: 8 },
+  label: { fontSize: 12, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   nav: {
     width: 40,
     height: 40,
     borderRadius: 12,
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)'
+    justifyContent: 'center'
   },
-  navText: { color: colors.ice, fontSize: 22 },
+  navText: { fontSize: 22 },
   day: { flex: 1, alignItems: 'center' },
-  dayText: { color: colors.ice, fontSize: 16, fontWeight: '700' }
+  dayText: { fontSize: 16, fontWeight: '700' }
 });

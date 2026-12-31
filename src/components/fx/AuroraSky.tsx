@@ -1,10 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useColors } from '@/theme/useColors';
 
 const testing = process.env.EXPO_PUBLIC_TEST === '1';
 
 function WebAurora() {
+  const colors = useColors();
   const skyId = `aurora-sky-${useId().replace(/:/g, '')}`;
 
   useEffect(() => {
@@ -38,14 +40,16 @@ function WebAurora() {
       t += 0.008;
       ctx.clearRect(0, 0, width, height);
       const sky = ctx.createLinearGradient(0, 0, 0, height);
-      sky.addColorStop(0, '#102018');
-      sky.addColorStop(0.45, '#071018');
-      sky.addColorStop(1, '#05070b');
+      sky.addColorStop(0, colors.skyTop);
+      sky.addColorStop(0.45, colors.skyMid);
+      sky.addColorStop(1, colors.bg);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, width, height);
-      for (let i = 0; i < starCount; i += 1) {
-        ctx.fillStyle = `rgba(220,235,255,${0.25 + (i % 5) * 0.08})`;
-        ctx.fillRect((i * 97) % width, (i * 53) % (height * 0.45), 2, 2);
+      if (!colors.light) {
+        for (let i = 0; i < starCount; i += 1) {
+          ctx.fillStyle = `rgba(220,235,255,${0.25 + (i % 5) * 0.08})`;
+          ctx.fillRect((i * 97) % width, (i * 53) % (height * 0.45), 2, 2);
+        }
       }
       ctx.beginPath();
       for (let x = 0; x <= width; x += step) {
@@ -57,9 +61,9 @@ function WebAurora() {
       ctx.lineTo(0, 0);
       ctx.closePath();
       const aurora = ctx.createLinearGradient(0, 0, width, height * 0.4);
-      aurora.addColorStop(0, 'rgba(40,255,170,0)');
-      aurora.addColorStop(0.4, 'rgba(70,255,180,0.28)');
-      aurora.addColorStop(1, 'rgba(120,90,255,0.12)');
+      aurora.addColorStop(0, `${colors.orbA}00`);
+      aurora.addColorStop(0.4, `${colors.orbA}47`);
+      aurora.addColorStop(1, `${colors.orbB}1f`);
       ctx.fillStyle = aurora;
       ctx.fill();
       if (!testing) frameId = requestAnimationFrame(paint);
@@ -70,12 +74,13 @@ function WebAurora() {
       cancelAnimationFrame(frameId);
       canvas.remove();
     };
-  }, [skyId]);
+  }, [colors.bg, colors.light, colors.orbA, colors.orbB, colors.skyMid, colors.skyTop, skyId]);
 
   return <View nativeID={skyId} style={styles.fill} pointerEvents="none" />;
 }
 
 function NativeAurora() {
+  const colors = useColors();
   const [drift] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -95,16 +100,25 @@ function NativeAurora() {
 
   return (
     <View style={styles.fill} pointerEvents="none">
-      <LinearGradient colors={['#102018', '#071018', '#05070b']} style={styles.fill} />
-      {STARS.map((star) => (
-        <View key={star.id} style={[styles.star, { top: star.top, left: star.left, opacity: star.opacity }]} />
-      ))}
-      <Animated.View style={[styles.blob, styles.green, { transform: [{ translateX }, { translateY }] }]} />
+      <LinearGradient colors={[colors.skyTop, colors.skyMid, colors.bg]} style={styles.fill} />
+      {colors.light
+        ? null
+        : STARS.map((star) => (
+            <View key={star.id} style={[styles.star, { top: star.top, left: star.left, opacity: star.opacity }]} />
+          ))}
+      <Animated.View
+        style={[styles.blob, { backgroundColor: colors.orbA, transform: [{ translateX }, { translateY }] }]}
+      />
       <Animated.View
         style={[
           styles.blob,
-          styles.violet,
-          { transform: [{ translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [18, -20] }) }] }
+          {
+            top: 90,
+            left: undefined,
+            right: 10,
+            backgroundColor: colors.orbB,
+            transform: [{ translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [18, -20] }) }]
+          }
         ]}
       />
     </View>
@@ -118,13 +132,14 @@ const STARS = Array.from({ length: 16 }, (_, index) => ({
   opacity: 0.25 + (index % 5) * 0.08
 }));
 
-/** Animated aurora sky used behind Halo and Nexus. */
+/** Animated glass sky tinted by the active theme. */
 export function AuroraSky() {
+  const colors = useColors();
   return (
     <View style={styles.fill} pointerEvents="none">
       {Platform.OS === 'web' ? <WebAurora /> : <NativeAurora />}
       <LinearGradient
-        colors={['rgba(2,6,8,0.15)', 'rgba(2,4,8,0.72)', '#05070b']}
+        colors={[`${colors.bg}26`, `${colors.bg}b8`, colors.bg]}
         locations={[0, 0.58, 1]}
         style={styles.fill}
         pointerEvents="none"
@@ -147,8 +162,8 @@ const styles = StyleSheet.create({
     width: 260,
     height: 180,
     borderRadius: 130,
-    opacity: 0.28
-  },
-  green: { top: 40, left: 20, backgroundColor: '#46ffb4' },
-  violet: { top: 90, right: 10, backgroundColor: '#785aff' }
+    opacity: 0.28,
+    top: 40,
+    left: 20
+  }
 });

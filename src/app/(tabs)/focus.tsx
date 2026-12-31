@@ -2,10 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { ProgressRing } from '@/components/fx/ProgressRing';
 import { useSession } from '@/store/session';
 import { Button, Kicker, Screen, Title } from '@/components/ui';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 export default function FocusScreen() {
   const { t } = useTranslation();
+  const colors = useColors();
   const stats = useSession((state) => state.stats);
   const bumpFocus = useSession((state) => state.bumpFocus);
   return (

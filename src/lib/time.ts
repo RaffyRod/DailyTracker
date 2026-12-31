@@ -64,10 +64,24 @@ export function greetingKey(date = new Date()): `greeting${Capitalize<DayPeriod>
   return `greeting${period[0].toUpperCase()}${period.slice(1)}` as `greeting${Capitalize<DayPeriod>}`;
 }
 
+/** Minutes before an activity when its alert should appear. */
+export const ACTIVITY_ALERT_LEAD_MINUTES = 10;
+
 /** True when the scheduled instant is due. */
 export function isDue(iso?: string | null, now = new Date()): boolean {
   if (!iso) return false;
   return new Date(iso).getTime() <= now.getTime();
+}
+
+/** True when an activity alert should already be visible, including the lead window. */
+export function isAlertDue(iso?: string | null, now = new Date(), leadMinutes = ACTIVITY_ALERT_LEAD_MINUTES): boolean {
+  if (!iso) return false;
+  return new Date(iso).getTime() - leadMinutes * 60000 <= now.getTime();
+}
+
+/** Whole minutes remaining until the scheduled instant. */
+export function minutesUntil(iso: string, now = new Date()): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - now.getTime()) / 60000));
 }
 
 /** Creates a unique id. */

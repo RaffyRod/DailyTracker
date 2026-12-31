@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/useColors';
 
 type RowProps = {
   title: string;
@@ -11,18 +11,25 @@ type RowProps = {
 };
 
 export function Row({ title, meta, done, onPress, testID, divided = true }: RowProps) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       testID={testID}
       onPress={onPress}
-      style={[styles.row, divided ? null : styles.flush]}
+      style={[styles.row, { borderTopColor: colors.line }, divided ? null : styles.flush]}
     >
-      <View style={[styles.tick, done ? styles.tickOn : null]} />
+      <View
+        style={[
+          styles.tick,
+          { borderColor: colors.mist },
+          done ? { backgroundColor: colors.ac, borderColor: colors.ac, shadowColor: colors.ac } : null
+        ]}
+      />
       <View style={styles.rowBody}>
-        <Text style={[styles.rowTitle, done ? styles.rowDone : null]}>{title}</Text>
-        {meta ? <Text style={styles.rowMeta}>{meta}</Text> : null}
+        <Text style={[styles.rowTitle, { color: colors.ice }, done ? styles.rowDone : null]}>{title}</Text>
+        {meta ? <Text style={[styles.rowMeta, { color: colors.mist }]}>{meta}</Text> : null}
       </View>
     </Pressable>
   );
@@ -34,27 +41,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.line
+    borderTopWidth: 1
   },
   flush: { borderTopWidth: 0 },
   tick: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.55)'
-  },
-  tickOn: {
-    backgroundColor: colors.ac,
-    borderColor: colors.ac,
-    shadowColor: colors.ac,
-    shadowOpacity: 0.7,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 }
+    borderWidth: 1.5
   },
   rowBody: { flex: 1 },
-  rowTitle: { color: colors.ice, fontSize: 16 },
+  rowTitle: { fontSize: 16 },
   rowDone: { textDecorationLine: 'line-through', opacity: 0.55 },
-  rowMeta: { color: colors.mist, marginTop: 2 }
+  rowMeta: { marginTop: 2 }
 });
