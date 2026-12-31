@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MeetingCard } from '@/components/calendars/MeetingCard';
 import { Button, Glass, Kicker, Lead, ListSkeleton, Screen, Title } from '@/components/ui';
@@ -9,7 +9,16 @@ export default function CalendarsScreen() {
   const meetings = useSession((state) => state.meetings);
   const loadCalendars = useSession((state) => state.loadCalendars);
   const decideMeeting = useSession((state) => state.decideMeeting);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const run = async () => {
+      setLoading(true);
+      await loadCalendars();
+      setLoading(false);
+    };
+    void run();
+  }, [loadCalendars]);
 
   return (
     <Screen>

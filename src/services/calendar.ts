@@ -32,7 +32,7 @@ function webDrafts(): CalendarDraft[] {
   ];
 }
 
-/** Reads today's Gmail and Outlook events from the phone, or sample events on web. */
+/** Reads today's events from every phone calendar, or sample events on web. */
 export async function loadPhoneMeetings(): Promise<CalendarDraft[]> {
   if (Platform.OS === 'web') return webDrafts();
 
@@ -50,12 +50,11 @@ export async function loadPhoneMeetings(): Promise<CalendarDraft[]> {
     const sourceName =
       'name' in (calendar.source ?? {}) ? String((calendar.source as { name?: string }).name ?? '') : '';
     const source = sourceFromName(`${calendar.title} ${sourceName}`);
-    if (source !== 'Gmail' && source !== 'Outlook') continue;
     const events = await calendar.listEvents(start, end);
     for (const event of events) {
       drafts.push({
         id: event.id || uid('evt'),
-        title: event.title,
+        title: event.title || calendar.title || 'Calendar',
         source,
         scheduledAt: new Date(event.startDate).toISOString()
       });

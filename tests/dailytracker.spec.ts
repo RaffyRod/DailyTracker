@@ -107,7 +107,6 @@ test('groups several due items into one notable list', async ({ page }) => {
 test('validates Gmail and Outlook meetings before they enter the plan', async ({ page }) => {
   await page.getByTestId('tab-more').click();
   await page.getByTestId('more-calendars').click();
-  await page.getByTestId('load-calendars').click();
   await expect(page.getByText('Revisión de diseño')).toBeVisible();
   await expect(page.getByText('Standup de producto')).toBeVisible();
   await page.getByTestId(/take-/).nth(1).click();

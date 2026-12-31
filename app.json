@@ -2,7 +2,7 @@
   "expo": {
     "name": "DailyTracker",
     "slug": "DailyTracker",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "dailytracker",
@@ -12,13 +12,13 @@
       "icon": "./assets/images/icon.png",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCalendarsUsageDescription": "DailyTracker reads Gmail and Outlook calendars on this phone so you can validate meetings.",
-        "NSCalendarsFullAccessUsageDescription": "DailyTracker reads Gmail and Outlook calendars on this phone so you can validate meetings."
+        "NSCalendarsUsageDescription": "DailyTracker reads this phone's calendars so you can validate today's meetings and events.",
+        "NSCalendarsFullAccessUsageDescription": "DailyTracker reads this phone's calendars so you can validate today's meetings and events."
       }
     },
     "android": {
       "package": "com.dailytracker.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": ["READ_CALENDAR", "POST_NOTIFICATIONS", "VIBRATE", "USE_FULL_SCREEN_INTENT", "WAKE_LOCK"],
       "adaptiveIcon": {
         "backgroundColor": "#05070b",
@@ -44,7 +44,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "DailyTracker reads Gmail and Outlook calendars on this phone so you can validate meetings."
+          "calendarPermission": "DailyTracker reads this phone's calendars so you can validate today's meetings and events."
         }
       ],
       [

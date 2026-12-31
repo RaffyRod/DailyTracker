@@ -115,6 +115,7 @@ export const useSession = create<SessionState>((set, get) => ({
       return;
     }
     set({ ready: true, hydrating: false, ...(await loadUserData(user)) });
+    void get().loadCalendars();
   },
 
   resetForTests: async () => {
@@ -145,6 +146,7 @@ export const useSession = create<SessionState>((set, get) => ({
   register: async (name, language) => {
     const user = await createUser(name.trim() || 'Raffy', language, 'halo');
     set({ ready: true, hydrating: false, ...(await loadUserData(user)) });
+    void get().loadCalendars();
   },
 
   switchUser: async (id) => {
@@ -153,6 +155,7 @@ export const useSession = create<SessionState>((set, get) => ({
     set({ hydrating: true });
     await setMeta('activeUserId', id);
     set({ hydrating: false, ...(await loadUserData(user)) });
+    void get().loadCalendars();
   },
 
   addUser: async (name) => {
@@ -160,6 +163,7 @@ export const useSession = create<SessionState>((set, get) => ({
     set({ hydrating: true });
     const user = await createUser(name.trim() || 'User', current?.language ?? detectLanguage(), 'halo');
     set({ hydrating: false, ...(await loadUserData(user)) });
+    void get().loadCalendars();
   },
 
   setLanguage: async (language) => {

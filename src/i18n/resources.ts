@@ -52,12 +52,12 @@ export const resources = {
       scheduled: 'Scheduled',
       completed: 'Completed',
       rescheduled: 'Rescheduled',
-      connectCalendars: 'Read phone calendars',
+      connectCalendars: 'Refresh calendars',
       take: 'Take',
       taken: 'Taken',
       skip: 'Skip',
       skipped: 'Skipped',
-      calendarLead: 'Validate Gmail and Outlook meetings before they create reminders.',
+      calendarLead: 'Phone calendar events load automatically. Take or skip them before they create reminders.',
       reminderBanner: 'ATTENTION',
       reminderNow: 'Now · {{time}}',
       reminderMany: '{{count}} things at this time',
@@ -79,7 +79,7 @@ export const resources = {
       newTime: 'New time',
       english: 'English',
       spanish: 'Español',
-      noMeetings: 'No meetings loaded yet.',
+      noMeetings: 'No calendar events for today.',
       validate: 'Validate meetings'
     }
   },
@@ -136,12 +136,13 @@ export const resources = {
       scheduled: 'Prevista',
       completed: 'Hecha',
       rescheduled: 'Reprogramada',
-      connectCalendars: 'Leer calendarios del teléfono',
+      connectCalendars: 'Actualizar calendarios',
       take: 'Tomar',
       taken: 'Tomada',
       skip: 'Dejar fuera',
       skipped: 'Fuera',
-      calendarLead: 'Valida las reuniones de Gmail y Outlook antes de crear avisos.',
+      calendarLead:
+        'Los eventos del calendario del teléfono se cargan solos. Tómalos o déjalos fuera antes de crear avisos.',
       reminderBanner: 'ATENCIÓN',
       reminderNow: 'Ahora · {{time}}',
       reminderMany: '{{count}} cosas a esta hora',
@@ -163,7 +164,7 @@ export const resources = {
       newTime: 'Nueva hora',
       english: 'English',
       spanish: 'Español',
-      noMeetings: 'Todavía no hay reuniones cargadas.',
+      noMeetings: 'No hay eventos de calendario para hoy.',
       validate: 'Validar reuniones'
     }
   }
