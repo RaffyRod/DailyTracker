@@ -1,28 +1,23 @@
 import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useResponsive } from '@/hooks/useResponsive';
+import { BootSkeleton } from '@/components/fx/Skeleton';
+import { DockBar } from '@/components/ui/DockBar';
 import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const user = useSession((state) => state.user);
-  const { isTablet } = useResponsive();
+  const hydrating = useSession((state) => state.hydrating);
   if (!user) return <Redirect href="/" />;
+  if (hydrating) return <BootSkeleton />;
 
   return (
     <Tabs
+      tabBar={(props) => <DockBar {...props} />}
       screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.ice,
-        tabBarStyle: {
-          backgroundColor: '#0b1218',
-          borderTopColor: colors.line,
-          height: isTablet ? 72 : 60
-        },
-        tabBarLabelStyle: { fontSize: isTablet ? 14 : 12 },
-        tabBarActiveTintColor: colors.ac,
-        tabBarInactiveTintColor: colors.mist
+        headerShown: false,
+        freezeOnBlur: true,
+        lazy: true
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('today'), tabBarButtonTestID: 'tab-today' }} />

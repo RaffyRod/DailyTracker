@@ -1,45 +1,48 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 import { ReminderItem } from '@/components/reminders/ReminderItem';
 import { useResponsive } from '@/hooks/useResponsive';
-import { collectDueAlerts, groupAlertsByTime } from '@/lib/alerts';
-import { clock } from '@/lib/time';
+import { AlertItem, collectDueAlerts, groupAlertsByTime } from '@/lib/alerts';
+import { clock, dayKey } from '@/lib/time';
 import { presentGroupedAlert } from '@/services/notify';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 
-const REPEAT_MS = process.env.EXPO_PUBLIC_TEST === '1' ? 2500 : 60000;
-
-/** Shows a high-attention grouped alert until the user finishes or reschedules it. */
+/** Shows one high-attention grouped alert until the user finishes or reschedules it. */
 export function ReminderHost() {
   const { t, i18n } = useTranslation();
   const { isTablet, contentWidth } = useResponsive();
-  const { user, todos, meetings, markTodoDone, markMeetingDone, moveTodo, moveMeeting } = useSession();
+  const user = useSession((state) => state.user);
+  const todos = useSession((state) => state.todos);
+  const meetings = useSession((state) => state.meetings);
+  const lists = useSession((state) => state.lists);
+  const listItems = useSession((state) => state.listItems);
+  const markTodoDone = useSession((state) => state.markTodoDone);
+  const markMeetingDone = useSession((state) => state.markMeetingDone);
+  const markListDone = useSession((state) => state.markListDone);
+  const moveTodo = useSession((state) => state.moveTodo);
+  const moveMeeting = useSession((state) => state.moveMeeting);
+  const moveList = useSession((state) => state.moveList);
   const [editing, setEditing] = useState<string | null>(null);
+  const [nextDate, setNextDate] = useState(dayKey());
   const [nextTime, setNextTime] = useState('');
-  const [snoozedUntil, setSnoozedUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [pulse] = useState(() => new Animated.Value(1));
   const announced = useRef('');
 
-  const items = useMemo(() => collectDueAlerts(todos, meetings, t('todos')), [meetings, t, todos]);
-  const itemKey = items.map((item) => item.id).join('|');
-  const [seenKey, setSeenKey] = useState(itemKey);
-  if (itemKey !== seenKey) {
-    setSeenKey(itemKey);
-    setSnoozedUntil(0);
-  }
-
-  const open = Boolean(user) && items.length > 0 && now >= snoozedUntil;
-
   useEffect(() => {
-    if (!snoozedUntil) return;
-    const delay = Math.max(0, snoozedUntil - Date.now());
-    const timer = setTimeout(() => setNow(Date.now()), delay);
-    return () => clearTimeout(timer);
-  }, [snoozedUntil]);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const items = useMemo(
+    () => collectDueAlerts(todos, meetings, lists, listItems, t('todos'), t('lists'), new Date(now)),
+    [listItems, lists, meetings, now, t, todos]
+  );
+  const itemKey = items.map((item) => item.id).join('|');
+  const open = Boolean(user) && items.length > 0;
 
   useEffect(() => {
     if (!open) return;
@@ -71,6 +74,20 @@ export function ReminderHost() {
 
   const groups = groupAlertsByTime(items);
 
+  const markDone = (item: AlertItem) => {
+    if (item.kind === 'todo') markTodoDone(item.id);
+    else if (item.kind === 'meeting') markMeetingDone(item.id);
+    else markListDone(item.id);
+  };
+
+  const saveTime = (item: AlertItem) => {
+    if (!nextTime) return;
+    if (item.kind === 'todo') moveTodo(item.id, nextDate, nextTime);
+    else if (item.kind === 'meeting') moveMeeting(item.id, nextDate, nextTime);
+    else moveList(item.id, nextDate, nextTime);
+    setEditing(null);
+  };
+
   return (
     <Modal visible transparent animationType="fade">
       <View style={styles.veil} testID="reminder-overlay">
@@ -78,45 +95,34 @@ export function ReminderHost() {
           <Animated.View style={[styles.flash, { opacity: pulse }]} />
           <Animated.Text style={[styles.banner, { opacity: pulse }]}>{t('reminderBanner')}</Animated.Text>
           <Text style={styles.kicker}>{t('reminderNow', { time: clock() })}</Text>
-          {Object.entries(groups).map(([time, group]) => (
-            <View key={time}>
-              <Text style={styles.title}>
-                {group.length > 1 ? t('reminderMany', { count: group.length }) : t('reminderOne')}
-              </Text>
-              {group.map((item) => (
-                <ReminderItem
-                  key={item.id}
-                  item={item}
-                  editing={editing === item.id}
-                  nextTime={nextTime}
-                  onDone={() => (item.kind === 'todo' ? markTodoDone(item.id) : markMeetingDone(item.id))}
-                  onEdit={() => {
-                    setEditing(item.id);
-                    setNextTime(item.time);
-                  }}
-                  onChangeTime={setNextTime}
-                  onSaveTime={() => {
-                    if (item.kind === 'todo') moveTodo(item.id, nextTime);
-                    else moveMeeting(item.id, nextTime);
-                    setEditing(null);
-                  }}
-                />
-              ))}
-            </View>
-          ))}
+          <ScrollView>
+            {Object.entries(groups).map(([time, group]) => (
+              <View key={time}>
+                <Text style={styles.title}>
+                  {group.length > 1 ? t('reminderMany', { count: group.length }) : t('reminderOne')}
+                </Text>
+                {group.map((item) => (
+                  <ReminderItem
+                    key={item.id}
+                    item={item}
+                    editing={editing === item.id}
+                    nextDate={nextDate}
+                    nextTime={nextTime}
+                    onDone={() => markDone(item)}
+                    onEdit={() => {
+                      setEditing(item.id);
+                      setNextDate(dayKey());
+                      setNextTime(item.time);
+                    }}
+                    onChangeDate={setNextDate}
+                    onChangeTime={setNextTime}
+                    onSaveTime={() => saveTime(item)}
+                  />
+                ))}
+              </View>
+            ))}
+          </ScrollView>
           <Text style={styles.lead}>{t('reminderStay')}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('openList')}
-            testID="reminder-ack"
-            onPress={() => {
-              const until = Date.now() + REPEAT_MS;
-              setSnoozedUntil(until);
-              setNow(Date.now());
-            }}
-          >
-            <Text style={styles.ack}>{t('openList')}</Text>
-          </Pressable>
         </View>
       </View>
     </Modal>
@@ -140,7 +146,8 @@ const styles = StyleSheet.create({
     shadowColor: '#ff3b5c',
     shadowOpacity: 0.95,
     shadowRadius: 28,
-    elevation: 18
+    elevation: 18,
+    maxHeight: '88%'
   },
   flash: {
     position: 'absolute',
@@ -168,6 +175,5 @@ const styles = StyleSheet.create({
   },
   kicker: { color: '#ffd0d6', letterSpacing: 1.2, textTransform: 'uppercase', fontSize: 12 },
   title: { color: colors.ice, fontSize: 28, marginVertical: 8, fontWeight: '800' },
-  lead: { color: '#ffd0d6', marginTop: 8, fontWeight: '600' },
-  ack: { color: colors.ac, marginTop: 12, textAlign: 'center', fontWeight: '700' }
+  lead: { color: '#ffd0d6', marginTop: 8, fontWeight: '600' }
 });

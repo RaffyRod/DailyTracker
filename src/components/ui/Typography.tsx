@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginBottom: 6
   },
-  title: { color: colors.ice, fontSize: 30, marginBottom: 8 },
-  titleTablet: { fontSize: 38 },
+  title: { color: colors.ice, fontSize: 30, marginBottom: 8, letterSpacing: -0.9, fontWeight: '400' },
+  titleTablet: { fontSize: 38, letterSpacing: -1.1 },
   lead: { color: colors.mist, marginBottom: 12, lineHeight: 20, fontSize: 15 }
 });

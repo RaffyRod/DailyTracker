@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { ProgressRing } from '@/components/fx/ProgressRing';
 import { HabitList } from '@/components/home/HabitList';
 import { Glass, Kicker, Lead, Screen, Title } from '@/components/ui';
 import { useSession } from '@/store/session';
@@ -12,6 +13,7 @@ export default function HabitsScreen() {
       <Kicker>{t('habits')}</Kicker>
       <Title>{stats.habits}%</Title>
       <Lead>{t('habitsLead')}</Lead>
+      <ProgressRing value={stats.habits} size={160} />
       <Glass>
         <HabitList prefix="habit-row" />
       </Glass>

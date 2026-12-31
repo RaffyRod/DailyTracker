@@ -38,8 +38,7 @@ export async function prepareNotifications(): Promise<void> {
       enableLights: true,
       lightColor: '#FF3B5C',
       bypassDnd: true,
-      lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
-      sound: 'default'
+      lockscreenVisibility: AndroidNotificationVisibility.PUBLIC
     });
   }
 }
@@ -55,7 +54,6 @@ export async function presentGroupedAlert(time: string, titles: string[], langua
     content: {
       title,
       body: titles.join('\n'),
-      sound: 'default',
       vibrate: [0, 700, 180, 700, 180, 900],
       sticky: true,
       priority: AndroidNotificationPriority.MAX,

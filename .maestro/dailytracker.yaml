@@ -2,18 +2,29 @@ appId: com.dailytracker.app
 ---
 - launchApp:
     clearState: true
-- assertVisible: 'DailyTracker'
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: 'DailyTracker'
+    timeout: 45000
 - tapOn:
     id: 'lang-es'
 - tapOn:
     id: 'onboarding-name'
 - inputText: 'Raffy'
+- hideKeyboard
 - tapOn:
     id: 'onboarding-start'
-- assertVisible:
-    id: 'stat-day'
+- extendedWaitUntil:
+    visible:
+      id: 'stat-day'
+    timeout: 20000
 - tapOn:
     id: 'tab-todos'
+- extendedWaitUntil:
+    visible:
+      id: 'todo-title'
+    timeout: 10000
 - tapOn:
     id: 'todo-title'
 - inputText: 'Cerrar factura'
@@ -21,3 +32,10 @@ appId: com.dailytracker.app
 - tapOn:
     id: 'todo-add'
 - assertVisible: 'Cerrar factura'
+- tapOn:
+    id: 'list-title'
+- inputText: 'Supermercado'
+- hideKeyboard
+- tapOn:
+    id: 'list-add'
+- assertVisible: 'Supermercado'

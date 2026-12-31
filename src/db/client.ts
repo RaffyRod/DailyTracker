@@ -49,6 +49,22 @@ CREATE TABLE IF NOT EXISTS day_state (
   focus INTEGER NOT NULL,
   PRIMARY KEY (user_id, day)
 );
+CREATE TABLE IF NOT EXISTS task_lists (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  scheduled_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS task_list_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  list_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  completed_at TEXT
+);
 CREATE TABLE IF NOT EXISTS archive (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,
@@ -74,6 +90,8 @@ export async function resetDb(): Promise<void> {
   const db = await getDb();
   await db.execAsync(`
     DELETE FROM archive;
+    DELETE FROM task_list_items;
+    DELETE FROM task_lists;
     DELETE FROM day_state;
     DELETE FROM habits;
     DELETE FROM meetings;

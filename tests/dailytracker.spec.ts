@@ -1,27 +1,53 @@
 import { expect, test } from '@playwright/test';
-import { clockOffset, startFresh } from './helpers';
+import { expectedGreeting, pickSchedule, scheduleOffset, startFresh } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await startFresh(page);
 });
 
+test('shows a Halo skeleton while the local day hydrates', async ({ page }) => {
+  await page.goto('/?reset=1');
+  const skeleton = page.getByTestId('app-skeleton');
+  await skeleton.or(page.getByTestId('onboarding-name')).waitFor();
+  await expect(page.getByTestId('onboarding-name')).toBeVisible();
+  await expect(skeleton).toHaveCount(0);
+});
+
 test('creates a user profile and shows Halo as the default home', async ({ page }) => {
-  await expect(page.getByText('Hola, Raffy')).toBeVisible();
+  await expect(page.getByText(expectedGreeting('Raffy'))).toBeVisible();
   await expect(page.getByTestId('stat-day')).toBeVisible();
   await expect(page.getByTestId('nexus-hexes')).toHaveCount(0);
 });
 
-test('adds a task and archives it with the completion time', async ({ page }) => {
+test('adds a task with date and clock time, then archives it', async ({ page }) => {
   await page.getByTestId('tab-todos').click();
   await page.getByTestId('todo-title').fill('Cerrar factura');
-  await page.getByTestId('todo-time').fill('18:30');
+  await pickSchedule(page, 'todo-time', 'todo-date');
   await page.getByTestId('todo-add').click();
-  await expect(page.getByTestId('todo-title')).toBeVisible();
-  await page.getByText('Cerrar factura').last().click();
+  const overlay = page.getByTestId('reminder-overlay');
+  await expect(overlay).toBeVisible();
+  await overlay.getByRole('button', { name: 'Hecho' }).click();
+  await expect(overlay).toBeHidden();
   await page.getByTestId('tab-more').click();
   await page.getByTestId('more-archive').click();
   await expect(page.getByTestId(/archive-/).filter({ hasText: 'Cerrar factura' })).toBeVisible();
   await expect(page.getByTestId(/archive-/).filter({ hasText: 'Hecha' })).toBeVisible();
+});
+
+test('creates a numbered supermarket list', async ({ page }) => {
+  await page.getByTestId('tab-todos').click();
+  await page.getByTestId('list-title').fill('Supermercado');
+  await page.getByTestId('list-add').click();
+  await expect(page.getByText('Supermercado')).toBeVisible();
+  await page.getByTestId(/^list-item-title-/).fill('Leche');
+  await page.getByTestId(/^list-item-add-/).click();
+  await page.getByTestId(/^list-item-title-/).fill('Pan');
+  await page.getByTestId(/^list-item-add-/).click();
+  await page.getByTestId(/^list-item-title-/).fill('Huevos');
+  await page.getByTestId(/^list-item-add-/).click();
+  await expect(page.getByText('1. Leche')).toBeVisible();
+  await expect(page.getByText('2. Pan')).toBeVisible();
+  await expect(page.getByText('3. Huevos')).toBeVisible();
 });
 
 test('updates day percentage after completing a habit', async ({ page }) => {
@@ -35,15 +61,13 @@ test('updates day percentage after completing a habit', async ({ page }) => {
 test('keeps a notable reminder until the task is marked done', async ({ page }) => {
   await page.getByTestId('tab-todos').click();
   await page.getByTestId('todo-title').fill('Llamar al banco');
-  await page.getByTestId('todo-time').fill(clockOffset(0));
+  await pickSchedule(page, 'todo-time', 'todo-date');
   await page.getByTestId('todo-add').click();
   const overlay = page.getByTestId('reminder-overlay');
   await expect(overlay).toBeVisible();
   await expect(overlay.getByText('ATENCIÓN')).toBeVisible();
   await expect(overlay.getByText('Llamar al banco')).toBeVisible();
-  await overlay.getByRole('button', { name: 'Abrir lista' }).click();
-  await expect(overlay).toBeHidden();
-  await expect(overlay).toBeVisible();
+  await expect(overlay.getByRole('button', { name: 'Abrir lista' })).toHaveCount(0);
   await overlay.getByRole('button', { name: 'Hecho' }).click();
   await expect(overlay).toBeHidden();
 });
@@ -51,33 +75,33 @@ test('keeps a notable reminder until the task is marked done', async ({ page }) 
 test('stops the reminder after the schedule is changed to a later hour', async ({ page }) => {
   await page.getByTestId('tab-todos').click();
   await page.getByTestId('todo-title').fill('Enviar reporte');
-  await page.getByTestId('todo-time').fill(clockOffset(0));
+  await pickSchedule(page, 'todo-time', 'todo-date');
   await page.getByTestId('todo-add').click();
   const overlay = page.getByTestId('reminder-overlay');
   await expect(overlay).toBeVisible();
   await overlay.getByRole('button', { name: 'Cambiar horario' }).click();
-  await page.getByTestId('alert-new-time').fill(clockOffset(90));
+  await pickSchedule(page, 'alert-new-time', 'alert-new-date', 90);
   await page.getByTestId('alert-save-time').click();
   await expect(overlay).toBeHidden();
 });
 
 test('groups several due items into one notable list', async ({ page }) => {
-  const now = clockOffset(0);
+  test.setTimeout(150000);
+  const dueIn = 2;
+  const due = scheduleOffset(dueIn);
   await page.getByTestId('tab-todos').click();
   await page.getByTestId('todo-title').fill('Revisar PR');
-  await page.getByTestId('todo-time').fill(now);
+  await pickSchedule(page, 'todo-time', 'todo-date', dueIn, due);
+  await page.getByTestId('todo-add').click();
+  await page.getByTestId('todo-title').fill('Responder a Ana');
+  await pickSchedule(page, 'todo-time', 'todo-date', dueIn, due);
   await page.getByTestId('todo-add').click();
   const overlay = page.getByTestId('reminder-overlay');
-  await expect(overlay).toBeVisible();
-  await overlay.getByRole('button', { name: 'Abrir lista' }).click();
-  await expect(overlay).toBeHidden();
-  await page.getByTestId('todo-title').fill('Responder a Ana');
-  await page.getByTestId('todo-time').fill(now);
-  await page.getByTestId('todo-add').click();
-  await expect(overlay).toBeVisible();
+  await expect(overlay).toBeVisible({ timeout: 130000 });
   await expect(overlay.getByText('2 cosas a esta hora')).toBeVisible();
   await expect(overlay.getByText('Revisar PR')).toBeVisible();
   await expect(overlay.getByText('Responder a Ana')).toBeVisible();
+  await expect(overlay.getByText(`Tareas · ${due.time}`).first()).toBeVisible();
 });
 
 test('validates Gmail and Outlook meetings before they enter the plan', async ({ page }) => {
@@ -87,6 +111,11 @@ test('validates Gmail and Outlook meetings before they enter the plan', async ({
   await expect(page.getByText('Revisión de diseño')).toBeVisible();
   await expect(page.getByText('Standup de producto')).toBeVisible();
   await page.getByTestId(/take-/).nth(1).click();
+  const overlay = page.getByTestId('reminder-overlay');
+  if (await overlay.isVisible()) {
+    await overlay.getByRole('button', { name: 'Hecho' }).click();
+    await expect(overlay).toBeHidden();
+  }
   await page.getByTestId(/skip-/).nth(2).click();
   await page.getByTestId('tab-agenda').click();
   await expect(page.getByTestId(/agenda-/).filter({ hasText: 'Revisión de diseño' })).toBeVisible();
@@ -100,7 +129,7 @@ test('switches language to English and theme to Nexus', async ({ page }) => {
   await expect(page.getByText('Settings').first()).toBeVisible();
   await page.getByTestId('theme-nexus').click();
   await page.getByTestId('tab-today').click();
-  await expect(page.getByText('Hello, Raffy')).toBeVisible();
+  await expect(page.getByText(expectedGreeting('Raffy', 'en'))).toBeVisible();
   await expect(page.getByTestId('nexus-hexes')).toBeVisible();
 });
 

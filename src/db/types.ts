@@ -55,3 +55,21 @@ export type DayState = {
   water: number;
   focus: number;
 };
+
+export type TaskList = {
+  id: string;
+  userId: string;
+  title: string;
+  scheduledAt: string | null;
+  createdAt: string;
+};
+
+export type TaskListItem = {
+  id: string;
+  listId: string;
+  userId: string;
+  title: string;
+  position: number;
+  status: ItemStatus;
+  completedAt: string | null;
+};

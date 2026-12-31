@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { PendingLists } from '@/components/lists/PendingLists';
 import { TaskForm } from '@/components/tasks/TaskForm';
 import { TaskList } from '@/components/tasks/TaskList';
 import { Columns, Kicker, Screen, Title } from '@/components/ui';
@@ -15,6 +16,9 @@ export default function TodosScreen() {
         {t('todos')} · {stats.todos}%
       </Title>
       <Columns left={<TaskForm />} right={<TaskList />} />
+      <Kicker>{t('lists')}</Kicker>
+      <Title>{t('lists')}</Title>
+      <PendingLists />
     </Screen>
   );
 }

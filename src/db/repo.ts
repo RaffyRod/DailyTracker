@@ -1,5 +1,16 @@
 import { getDb } from './client';
-import { ArchiveEntry, DayState, Habit, Meeting, MeetingDecision, ThemeName, Todo, User } from './types';
+import {
+  ArchiveEntry,
+  DayState,
+  Habit,
+  Meeting,
+  MeetingDecision,
+  TaskList,
+  TaskListItem,
+  ThemeName,
+  Todo,
+  User
+} from './types';
 import { dayKey, uid } from '@/lib/time';
 
 const HABIT_SEED = [
@@ -292,6 +303,112 @@ export async function listArchive(userId: string, day = dayKey()): Promise<Archi
     day
   );
   return rows.map(mapArchive);
+}
+
+function mapTaskList(row: Record<string, string | null>): TaskList {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    title: String(row.title),
+    scheduledAt: row.scheduled_at,
+    createdAt: String(row.created_at)
+  };
+}
+
+function mapTaskListItem(row: Record<string, string | number | null>): TaskListItem {
+  return {
+    id: String(row.id),
+    listId: String(row.list_id),
+    userId: String(row.user_id),
+    title: String(row.title),
+    position: Number(row.position),
+    status: row.status as TaskListItem['status'],
+    completedAt: row.completed_at ? String(row.completed_at) : null
+  };
+}
+
+export async function listTaskLists(userId: string): Promise<TaskList[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Record<string, string | null>>(
+    'SELECT * FROM task_lists WHERE user_id = ? ORDER BY created_at DESC',
+    userId
+  );
+  return rows.map(mapTaskList);
+}
+
+export async function listTaskListItems(userId: string): Promise<TaskListItem[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Record<string, string | number | null>>(
+    'SELECT * FROM task_list_items WHERE user_id = ? ORDER BY position',
+    userId
+  );
+  return rows.map(mapTaskListItem);
+}
+
+export async function addTaskList(userId: string, title: string, scheduledAt: string | null): Promise<TaskList> {
+  const db = await getDb();
+  const list: TaskList = {
+    id: uid('list'),
+    userId,
+    title,
+    scheduledAt,
+    createdAt: new Date().toISOString()
+  };
+  await db.runAsync(
+    'INSERT INTO task_lists (id, user_id, title, scheduled_at, created_at) VALUES (?, ?, ?, ?, ?)',
+    list.id,
+    list.userId,
+    list.title,
+    list.scheduledAt,
+    list.createdAt
+  );
+  return list;
+}
+
+export async function addTaskListItem(list: TaskList, title: string, position: number): Promise<TaskListItem> {
+  const db = await getDb();
+  const item: TaskListItem = {
+    id: uid('item'),
+    listId: list.id,
+    userId: list.userId,
+    title,
+    position,
+    status: 'pending',
+    completedAt: null
+  };
+  await db.runAsync(
+    'INSERT INTO task_list_items (id, list_id, user_id, title, position, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, NULL)',
+    item.id,
+    item.listId,
+    item.userId,
+    item.title,
+    item.position,
+    item.status
+  );
+  return item;
+}
+
+export async function completeTaskListItem(item: TaskListItem, listTitle: string): Promise<void> {
+  const db = await getDb();
+  const completedAt = new Date().toISOString();
+  await db.runAsync(
+    'UPDATE task_list_items SET status = ?, completed_at = ? WHERE id = ?',
+    'done',
+    completedAt,
+    item.id
+  );
+  await addArchive(item.userId, 'list', `${listTitle}: ${item.position}. ${item.title}`, null, completedAt, null);
+}
+
+export async function completeTaskList(list: TaskList, items: TaskListItem[]): Promise<void> {
+  const pending = items.filter((item) => item.listId === list.id && item.status === 'pending');
+  for (const item of pending) await completeTaskListItem(item, list.title);
+}
+
+export async function rescheduleTaskList(list: TaskList, scheduledAt: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE task_lists SET scheduled_at = ? WHERE id = ?', scheduledAt, list.id);
+  await addArchive(list.userId, 'reschedule', list.title, scheduledAt, new Date().toISOString(), list.scheduledAt);
 }
 
 async function addArchive(

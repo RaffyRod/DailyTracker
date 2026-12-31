@@ -1,16 +1,32 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
+import { LogBox, Platform } from 'react-native';
 import '@/i18n';
+import { BootSkeleton } from '@/components/fx/Skeleton';
 import { ReminderHost } from '@/components/reminders/ReminderHost';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
+
+void SplashScreen.preventAutoHideAsync();
+
+if (process.env.EXPO_PUBLIC_TEST === '1') {
+  LogBox.ignoreAllLogs();
+}
 
 export default function RootLayout() {
   const boot = useSession((state) => state.boot);
   const resetForTests = useSession((state) => state.resetForTests);
   const ready = useSession((state) => state.ready);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.style.background = colors.bg;
+      document.body.style.background = colors.bg;
+      document.body.style.fontFamily = '"Segoe UI", system-ui, sans-serif';
+    }
+  }, []);
 
   useEffect(() => {
     const start = async () => {
@@ -23,7 +39,18 @@ export default function RootLayout() {
     start();
   }, [boot, resetForTests]);
 
-  if (!ready) return null;
+  useEffect(() => {
+    void SplashScreen.hideAsync();
+  }, []);
+
+  if (!ready) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <BootSkeleton />
+      </>
+    );
+  }
 
   return (
     <>
@@ -32,7 +59,8 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.ice,
-          contentStyle: { backgroundColor: colors.bg }
+          contentStyle: { backgroundColor: 'transparent' },
+          animation: 'fade'
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

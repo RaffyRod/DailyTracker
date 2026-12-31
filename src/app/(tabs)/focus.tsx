@@ -1,15 +1,18 @@
 import { useTranslation } from 'react-i18next';
+import { ProgressRing } from '@/components/fx/ProgressRing';
 import { useSession } from '@/store/session';
-import { Button, Kicker, Screen, Stat, Title } from '@/components/ui';
+import { Button, Kicker, Screen, Title } from '@/components/ui';
+import { colors } from '@/theme/tokens';
 
 export default function FocusScreen() {
   const { t } = useTranslation();
-  const { stats, bumpFocus } = useSession();
+  const stats = useSession((state) => state.stats);
+  const bumpFocus = useSession((state) => state.bumpFocus);
   return (
     <Screen>
       <Kicker>{t('focus')}</Kicker>
       <Title>{stats.focus}%</Title>
-      <Stat label={t('focus')} value={`${stats.focus}%`} testID="focus-percent" />
+      <ProgressRing value={stats.focus} size={180} color={colors.focus} testID="focus-percent" />
       <Button label={t('advanceFocus')} testID="focus-advance" onPress={bumpFocus} />
     </Screen>
   );

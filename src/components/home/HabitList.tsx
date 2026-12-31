@@ -4,16 +4,18 @@ import { useSession } from '@/store/session';
 
 export function HabitList({ prefix = 'habit' }: { prefix?: string }) {
   const { t } = useTranslation();
-  const { habits, markHabit } = useSession();
+  const habits = useSession((state) => state.habits);
+  const markHabit = useSession((state) => state.markHabit);
 
   return (
     <>
-      {habits.map((habit) => (
+      {habits.map((habit, index) => (
         <Row
           key={habit.id}
           title={habit.title}
           meta={t('streak', { count: habit.streak })}
           done={habit.doneToday}
+          divided={index > 0}
           testID={`${prefix}-${habit.id}`}
           onPress={() => markHabit(habit.id)}
         />

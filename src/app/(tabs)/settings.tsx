@@ -7,7 +7,12 @@ import { colors } from '@/theme/tokens';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { user, users, setLanguage, setTheme, switchUser, addUser } = useSession();
+  const user = useSession((state) => state.user);
+  const users = useSession((state) => state.users);
+  const setLanguage = useSession((state) => state.setLanguage);
+  const setTheme = useSession((state) => state.setTheme);
+  const switchUser = useSession((state) => state.switchUser);
+  const addUser = useSession((state) => state.addUser);
   const [name, setName] = useState('');
 
   return (

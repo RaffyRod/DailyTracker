@@ -8,11 +8,16 @@ export function Glass({ children, style }: { children: ReactNode; style?: ViewSt
 
 const styles = StyleSheet.create({
   glass: {
-    backgroundColor: colors.glass,
+    backgroundColor: 'rgba(6,9,14,0.5)',
     borderRadius: 22,
     padding: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: colors.line
+    borderColor: 'rgba(255,255,255,0.14)',
+    borderTopColor: 'rgba(255,255,255,0.28)',
+    shadowColor: colors.ac,
+    shadowOpacity: 0.22,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 0 }
   }
 });

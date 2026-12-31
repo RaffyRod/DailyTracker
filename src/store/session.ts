@@ -2,14 +2,19 @@ import { create } from 'zustand';
 import i18n, { detectLanguage } from '@/i18n';
 import { resetDb } from '@/db/client';
 import {
+  addTaskList,
+  addTaskListItem,
   addTodo,
   completeMeeting,
+  completeTaskList,
+  completeTaskListItem,
   completeTodo,
   createUser,
   getMeta,
   getUser,
   listUsers,
   rescheduleMeeting,
+  rescheduleTaskList,
   rescheduleTodo,
   setDayState,
   setMeetingDecision,
@@ -18,20 +23,34 @@ import {
   updateUser,
   upsertMeeting
 } from '@/db/repo';
-import { ArchiveEntry, DayState, Habit, Meeting, MeetingDecision, ThemeName, Todo, User } from '@/db/types';
+import {
+  ArchiveEntry,
+  DayState,
+  Habit,
+  Meeting,
+  MeetingDecision,
+  TaskList,
+  TaskListItem,
+  ThemeName,
+  Todo,
+  User
+} from '@/db/types';
 import { draftsToMeetings, loadPhoneMeetings } from '@/services/calendar';
 import { prepareNotifications } from '@/services/notify';
-import { Stats } from '@/services/stats';
-import { todayAt } from '@/lib/time';
+import { computeStats, Stats } from '@/services/stats';
+import { atDateTime, dayKey } from '@/lib/time';
 import { loadUserData } from '@/store/hydrate';
 
 type SessionState = {
   ready: boolean;
+  hydrating: boolean;
   user: User | null;
   users: User[];
   todos: Todo[];
   meetings: Meeting[];
   habits: Habit[];
+  lists: TaskList[];
+  listItems: TaskListItem[];
   archive: ArchiveEntry[];
   day: DayState;
   stats: Stats;
@@ -42,13 +61,18 @@ type SessionState = {
   addUser: (name: string) => Promise<void>;
   setLanguage: (language: User['language']) => Promise<void>;
   setTheme: (theme: ThemeName) => Promise<void>;
-  createTodo: (title: string, time?: string) => Promise<void>;
+  createTodo: (title: string, date?: string, time?: string) => Promise<void>;
   markTodoDone: (id: string) => Promise<void>;
-  moveTodo: (id: string, time: string) => Promise<void>;
+  moveTodo: (id: string, date: string, time: string) => Promise<void>;
+  createList: (title: string, date?: string, time?: string) => Promise<void>;
+  addListItem: (listId: string, title: string) => Promise<void>;
+  markListItemDone: (id: string) => Promise<void>;
+  markListDone: (id: string) => Promise<void>;
+  moveList: (id: string, date: string, time: string) => Promise<void>;
   loadCalendars: () => Promise<void>;
   decideMeeting: (id: string, decision: MeetingDecision) => Promise<void>;
   markMeetingDone: (id: string) => Promise<void>;
-  moveMeeting: (id: string, time: string) => Promise<void>;
+  moveMeeting: (id: string, date: string, time: string) => Promise<void>;
   markHabit: (id: string) => Promise<void>;
   addWater: () => Promise<void>;
   bumpFocus: () => Promise<void>;
@@ -58,27 +82,39 @@ type SessionState = {
 const emptyStats: Stats = { day: 0, todos: 0, habits: 0, water: 0, plan: 0, focus: 0 };
 const emptyDay: DayState = { water: 0, focus: 0 };
 
+function scheduleAt(date?: string, time?: string): string | null {
+  if (!time) return null;
+  return atDateTime(date || dayKey(), time);
+}
+
+function withStats(slice: Pick<SessionState, 'todos' | 'habits' | 'meetings' | 'listItems' | 'day'>): Stats {
+  return computeStats(slice.todos, slice.habits, slice.meetings, slice.listItems, slice.day.water, slice.day.focus);
+}
+
 export const useSession = create<SessionState>((set, get) => ({
   ready: false,
+  hydrating: false,
   user: null,
   users: [],
   todos: [],
   meetings: [],
   habits: [],
+  lists: [],
+  listItems: [],
   archive: [],
   day: emptyDay,
   stats: emptyStats,
 
   boot: async () => {
-    await prepareNotifications();
+    void prepareNotifications();
     const activeId = await getMeta('activeUserId');
     const user = activeId ? await getUser(activeId) : null;
     if (!user) {
       await i18n.changeLanguage(detectLanguage());
-      set({ ready: true, user: null, users: await listUsers() });
+      set({ ready: true, hydrating: false, user: null, users: await listUsers() });
       return;
     }
-    set({ ready: true, ...(await loadUserData(user)) });
+    set({ ready: true, hydrating: false, ...(await loadUserData(user)) });
   },
 
   resetForTests: async () => {
@@ -86,11 +122,14 @@ export const useSession = create<SessionState>((set, get) => ({
     await i18n.changeLanguage(detectLanguage());
     set({
       ready: true,
+      hydrating: false,
       user: null,
       users: [],
       todos: [],
       meetings: [],
       habits: [],
+      lists: [],
+      listItems: [],
       archive: [],
       day: emptyDay,
       stats: emptyStats
@@ -105,20 +144,22 @@ export const useSession = create<SessionState>((set, get) => ({
 
   register: async (name, language) => {
     const user = await createUser(name.trim() || 'Raffy', language, 'halo');
-    set({ ready: true, ...(await loadUserData(user)) });
+    set({ ready: true, hydrating: false, ...(await loadUserData(user)) });
   },
 
   switchUser: async (id) => {
     const user = await getUser(id);
     if (!user) return;
+    set({ hydrating: true });
     await setMeta('activeUserId', id);
-    set(await loadUserData(user));
+    set({ hydrating: false, ...(await loadUserData(user)) });
   },
 
   addUser: async (name) => {
     const current = get().user;
+    set({ hydrating: true });
     const user = await createUser(name.trim() || 'User', current?.language ?? detectLanguage(), 'halo');
-    set(await loadUserData(user));
+    set({ hydrating: false, ...(await loadUserData(user)) });
   },
 
   setLanguage: async (language) => {
@@ -138,25 +179,94 @@ export const useSession = create<SessionState>((set, get) => ({
     set({ user: next });
   },
 
-  createTodo: async (title, time) => {
+  createTodo: async (title, date, time) => {
     const user = get().user;
     if (!user || !title.trim()) return;
-    await addTodo(user.id, title.trim(), time ? todayAt(time) : null);
-    await get().refresh();
+    const todo = await addTodo(user.id, title.trim(), scheduleAt(date, time));
+    const todos = [todo, ...get().todos];
+    set({ todos, stats: withStats({ ...get(), todos }) });
+    void get().refresh();
   },
 
   markTodoDone: async (id) => {
     const todo = get().todos.find((item) => item.id === id);
     if (!todo || todo.status === 'done') return;
+    const completedAt = new Date().toISOString();
+    const todos = get().todos.map((item) =>
+      item.id === id ? { ...item, status: 'done' as const, completedAt } : item
+    );
+    set({ todos, stats: withStats({ ...get(), todos }) });
     await completeTodo(todo);
-    await get().refresh();
+    void get().refresh();
   },
 
-  moveTodo: async (id, time) => {
+  moveTodo: async (id, date, time) => {
     const todo = get().todos.find((item) => item.id === id);
     if (!todo) return;
-    await rescheduleTodo(todo, todayAt(time));
-    await get().refresh();
+    const scheduledAt = atDateTime(date, time);
+    const todos = get().todos.map((item) =>
+      item.id === id ? { ...item, scheduledAt, status: 'pending' as const, completedAt: null } : item
+    );
+    set({ todos, stats: withStats({ ...get(), todos }) });
+    await rescheduleTodo(todo, scheduledAt);
+    void get().refresh();
+  },
+
+  createList: async (title, date, time) => {
+    const user = get().user;
+    if (!user || !title.trim()) return;
+    const list = await addTaskList(user.id, title.trim(), scheduleAt(date, time));
+    set({ lists: [list, ...get().lists] });
+    void get().refresh();
+  },
+
+  addListItem: async (listId, title) => {
+    const list = get().lists.find((item) => item.id === listId);
+    if (!list || !title.trim()) return;
+    const position =
+      get()
+        .listItems.filter((item) => item.listId === listId)
+        .reduce((max, item) => Math.max(max, item.position), 0) + 1;
+    const item = await addTaskListItem(list, title.trim(), position);
+    const listItems = [...get().listItems, item];
+    set({ listItems, stats: withStats({ ...get(), listItems }) });
+    void get().refresh();
+  },
+
+  markListItemDone: async (id) => {
+    const item = get().listItems.find((entry) => entry.id === id);
+    const list = item ? get().lists.find((entry) => entry.id === item.listId) : undefined;
+    if (!item || !list || item.status === 'done') return;
+    const completedAt = new Date().toISOString();
+    const listItems = get().listItems.map((entry) =>
+      entry.id === id ? { ...entry, status: 'done' as const, completedAt } : entry
+    );
+    set({ listItems, stats: withStats({ ...get(), listItems }) });
+    await completeTaskListItem(item, list.title);
+    void get().refresh();
+  },
+
+  markListDone: async (id) => {
+    const list = get().lists.find((item) => item.id === id);
+    if (!list) return;
+    const pendingItems = get().listItems;
+    const completedAt = new Date().toISOString();
+    const listItems = pendingItems.map((entry) =>
+      entry.listId === id && entry.status !== 'done' ? { ...entry, status: 'done' as const, completedAt } : entry
+    );
+    set({ listItems, stats: withStats({ ...get(), listItems }) });
+    await completeTaskList(list, pendingItems);
+    void get().refresh();
+  },
+
+  moveList: async (id, date, time) => {
+    const list = get().lists.find((item) => item.id === id);
+    if (!list) return;
+    const scheduledAt = atDateTime(date, time);
+    const lists = get().lists.map((item) => (item.id === id ? { ...item, scheduledAt } : item));
+    set({ lists });
+    await rescheduleTaskList(list, scheduledAt);
+    void get().refresh();
   },
 
   loadCalendars: async () => {
@@ -171,44 +281,70 @@ export const useSession = create<SessionState>((set, get) => ({
   decideMeeting: async (id, decision) => {
     const meeting = get().meetings.find((item) => item.id === id);
     if (!meeting) return;
+    const meetings = get().meetings.map((item) => (item.id === id ? { ...item, decision } : item));
+    set({ meetings, stats: withStats({ ...get(), meetings }) });
     await setMeetingDecision(meeting, decision);
-    await get().refresh();
+    void get().refresh();
   },
 
   markMeetingDone: async (id) => {
     const meeting = get().meetings.find((item) => item.id === id);
     if (!meeting || meeting.status === 'done') return;
+    const completedAt = new Date().toISOString();
+    const meetings = get().meetings.map((item) =>
+      item.id === id ? { ...item, status: 'done' as const, completedAt } : item
+    );
+    set({ meetings, stats: withStats({ ...get(), meetings }) });
     await completeMeeting(meeting);
-    await get().refresh();
+    void get().refresh();
   },
 
-  moveMeeting: async (id, time) => {
+  moveMeeting: async (id, date, time) => {
     const meeting = get().meetings.find((item) => item.id === id);
     if (!meeting) return;
-    await rescheduleMeeting(meeting, todayAt(time));
-    await get().refresh();
+    const scheduledAt = atDateTime(date, time);
+    const meetings = get().meetings.map((item) =>
+      item.id === id ? { ...item, scheduledAt, status: 'pending' as const, completedAt: null } : item
+    );
+    set({ meetings, stats: withStats({ ...get(), meetings }) });
+    await rescheduleMeeting(meeting, scheduledAt);
+    void get().refresh();
   },
 
   markHabit: async (id) => {
     const habit = get().habits.find((item) => item.id === id);
     if (!habit) return;
+    const doneToday = !habit.doneToday;
+    const habits = get().habits.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            doneToday,
+            streak: doneToday ? item.streak + 1 : item.streak,
+            completedAt: doneToday ? new Date().toISOString() : null
+          }
+        : item
+    );
+    set({ habits, stats: withStats({ ...get(), habits }) });
     await toggleHabit(habit);
-    await get().refresh();
+    void get().refresh();
   },
 
   addWater: async () => {
     const user = get().user;
     if (!user) return;
     const day = { ...get().day, water: Math.min(8, get().day.water + 1) };
+    set({ day, stats: withStats({ ...get(), day }) });
     await setDayState(user.id, day);
-    await get().refresh();
+    void get().refresh();
   },
 
   bumpFocus: async () => {
     const user = get().user;
     if (!user) return;
     const day = { ...get().day, focus: Math.min(100, get().day.focus + 10) };
+    set({ day, stats: withStats({ ...get(), day }) });
     await setDayState(user.id, day);
-    await get().refresh();
+    void get().refresh();
   }
 }));

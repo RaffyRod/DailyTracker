@@ -6,6 +6,7 @@ import { useSession } from '@/store/session';
 export default function AgendaScreen() {
   const { t } = useTranslation();
   const stats = useSession((state) => state.stats);
+  const nexus = useSession((state) => state.user?.theme === 'nexus');
 
   return (
     <Screen>
@@ -13,7 +14,7 @@ export default function AgendaScreen() {
       <Title>
         {t('plan')} · {stats.plan}%
       </Title>
-      <PlanList />
+      <PlanList spine={nexus} />
     </Screen>
   );
 }

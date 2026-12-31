@@ -25,6 +25,45 @@ export function formatClock(iso?: string | null): string {
   return clock(new Date(iso));
 }
 
+/** Builds an ISO timestamp from YYYY-MM-DD and HH:mm. */
+export function atDateTime(day: string, hhmm: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  const [hours, minutes] = hhmm.split(':').map(Number);
+  return new Date(year, (month || 1) - 1, date || 1, hours || 0, minutes || 0, 0, 0).toISOString();
+}
+
+/** Formats an ISO timestamp as local date and time. */
+export function formatSchedule(iso?: string | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return `${dayKey(date)} · ${clock(date)}`;
+}
+
+/** Formats today as a weekday heading for the Halo and Nexus homes. */
+export function formatDayHeading(locale: string, date = new Date()): string {
+  return new Intl.DateTimeFormat(locale === 'es' ? 'es' : 'en', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long'
+  }).format(date);
+}
+
+export type DayPeriod = 'morning' | 'afternoon' | 'evening';
+
+/** Returns the Halo/Nexus greeting period for the local hour. */
+export function dayPeriod(date = new Date()): DayPeriod {
+  const hour = date.getHours();
+  if (hour < 12) return 'morning';
+  if (hour < 19) return 'afternoon';
+  return 'evening';
+}
+
+/** Builds the i18n key for the time-of-day greeting. */
+export function greetingKey(date = new Date()): `greeting${Capitalize<DayPeriod>}` {
+  const period = dayPeriod(date);
+  return `greeting${period[0].toUpperCase()}${period.slice(1)}` as `greeting${Capitalize<DayPeriod>}`;
+}
+
 /** True when the scheduled instant is due. */
 export function isDue(iso?: string | null, now = new Date()): boolean {
   if (!iso) return false;

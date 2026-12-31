@@ -1,23 +1,28 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button, Field } from '@/components/ui';
+import { ScheduleFields } from '@/components/schedule/ScheduleFields';
+import { Button } from '@/components/ui';
 import { AlertItem } from '@/lib/alerts';
 import { colors } from '@/theme/tokens';
 
 export function ReminderItem({
   item,
   editing,
+  nextDate,
   nextTime,
   onDone,
   onEdit,
+  onChangeDate,
   onChangeTime,
   onSaveTime
 }: {
   item: AlertItem;
   editing: boolean;
+  nextDate: string;
   nextTime: string;
   onDone: () => void;
   onEdit: () => void;
+  onChangeDate: (value: string) => void;
   onChangeTime: (value: string) => void;
   onSaveTime: () => void;
 }) {
@@ -35,7 +40,14 @@ export function ReminderItem({
       </View>
       {editing ? (
         <View>
-          <Field value={nextTime} onChangeText={onChangeTime} placeholder={t('newTime')} testID="alert-new-time" />
+          <ScheduleFields
+            date={nextDate}
+            time={nextTime}
+            onDate={onChangeDate}
+            onTime={onChangeTime}
+            dateTestID="alert-new-date"
+            timeTestID="alert-new-time"
+          />
           <Button label={t('save')} testID="alert-save-time" onPress={onSaveTime} />
         </View>
       ) : null}

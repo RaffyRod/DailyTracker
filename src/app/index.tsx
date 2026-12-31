@@ -3,7 +3,7 @@ import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSession } from '@/store/session';
-import { Button, Field, Kicker, Lead, Screen, Title } from '@/components/ui';
+import { BootSkeleton, Button, Field, Kicker, Lead, Screen, Title } from '@/components/ui';
 import { detectLanguage } from '@/i18n';
 
 export default function OnboardingScreen() {
@@ -12,8 +12,10 @@ export default function OnboardingScreen() {
   const register = useSession((state) => state.register);
   const [name, setName] = useState('');
   const [language, setLanguage] = useState<'en' | 'es'>(detectLanguage());
+  const [saving, setSaving] = useState(false);
 
   if (user) return <Redirect href="/(tabs)" />;
+  if (saving) return <BootSkeleton />;
 
   return (
     <Screen>
@@ -41,7 +43,14 @@ export default function OnboardingScreen() {
           }}
         />
       </View>
-      <Button label={t('start')} testID="onboarding-start" onPress={() => register(name, language)} />
+      <Button
+        label={t('start')}
+        testID="onboarding-start"
+        onPress={() => {
+          setSaving(true);
+          void register(name, language);
+        }}
+      />
     </Screen>
   );
 }

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ArchiveEntry } from '@/db/types';
-import { formatClock } from '@/lib/time';
+import { formatClock, formatSchedule } from '@/lib/time';
 import { colors } from '@/theme/tokens';
 
 export function ArchiveCard({ entry }: { entry: ArchiveEntry }) {
@@ -12,9 +12,9 @@ export function ArchiveCard({ entry }: { entry: ArchiveEntry }) {
       <Text style={styles.title}>{entry.title}</Text>
       <Text style={styles.meta}>
         {entry.kind === 'reschedule' ? t('rescheduled') : t('completed')} {formatClock(entry.completedAt)}
-        {entry.scheduledAt ? ` · ${t('scheduled')} ${formatClock(entry.scheduledAt)}` : ''}
+        {entry.scheduledAt ? ` · ${t('scheduled')} ${formatSchedule(entry.scheduledAt)}` : ''}
         {entry.previousScheduledAt
-          ? ` · ${formatClock(entry.previousScheduledAt)} → ${formatClock(entry.scheduledAt)}`
+          ? ` · ${formatSchedule(entry.previousScheduledAt)} → ${formatSchedule(entry.scheduledAt)}`
           : ''}
       </Text>
     </View>

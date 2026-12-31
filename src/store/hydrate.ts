@@ -1,14 +1,25 @@
 import i18n from '@/i18n';
-import { getDayState, listArchive, listHabits, listMeetings, listTodos, listUsers } from '@/db/repo';
+import {
+  getDayState,
+  listArchive,
+  listHabits,
+  listMeetings,
+  listTaskListItems,
+  listTaskLists,
+  listTodos,
+  listUsers
+} from '@/db/repo';
 import { User } from '@/db/types';
 import { computeStats } from '@/services/stats';
 
 /** Loads every local record that belongs to the active user. */
 export async function loadUserData(user: User) {
-  const [todos, meetings, habits, archive, day, users] = await Promise.all([
+  const [todos, meetings, habits, lists, listItems, archive, day, users] = await Promise.all([
     listTodos(user.id),
     listMeetings(user.id),
     listHabits(user.id),
+    listTaskLists(user.id),
+    listTaskListItems(user.id),
     listArchive(user.id),
     getDayState(user.id),
     listUsers()
@@ -20,8 +31,10 @@ export async function loadUserData(user: User) {
     todos,
     meetings,
     habits,
+    lists,
+    listItems,
     archive,
     day,
-    stats: computeStats(todos, habits, meetings, day.water, day.focus)
+    stats: computeStats(todos, habits, meetings, listItems, day.water, day.focus)
   };
 }

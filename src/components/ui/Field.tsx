@@ -6,9 +6,10 @@ type FieldProps = {
   onChangeText: (value: string) => void;
   placeholder: string;
   testID?: string;
+  compact?: boolean;
 };
 
-export function Field({ value, onChangeText, placeholder, testID }: FieldProps) {
+export function Field({ value, onChangeText, placeholder, testID, compact = false }: FieldProps) {
   return (
     <TextInput
       value={value}
@@ -17,7 +18,7 @@ export function Field({ value, onChangeText, placeholder, testID }: FieldProps) 
       placeholderTextColor={colors.mist}
       accessibilityLabel={placeholder}
       testID={testID}
-      style={styles.input}
+      style={[styles.input, compact ? styles.compact : null]}
     />
   );
 }
@@ -32,5 +33,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     marginBottom: 8
-  }
+  },
+  compact: { marginBottom: 0, borderRadius: 18 }
 });

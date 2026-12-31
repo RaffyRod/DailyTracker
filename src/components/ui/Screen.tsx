@@ -1,41 +1,57 @@
 import { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AuroraSky } from '@/components/fx/AuroraSky';
+import { FadeIn } from '@/components/fx/FadeIn';
 import { useResponsive } from '@/hooks/useResponsive';
-import { colors } from '@/theme/tokens';
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   const { contentWidth, pagePadding, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
   const content = (
-    <View
-      style={[
-        styles.inner,
-        {
-          width: contentWidth,
-          paddingHorizontal: pagePadding,
-          paddingTop: isTablet ? 16 : 8,
-          paddingBottom: Math.max(insets.bottom, 16)
-        }
-      ]}
-    >
-      {children}
-    </View>
+    <FadeIn>
+      <View
+        style={[
+          styles.inner,
+          {
+            width: contentWidth,
+            paddingHorizontal: pagePadding,
+            paddingTop: insets.top + (isTablet ? 16 : 8),
+            paddingBottom: Math.max(insets.bottom, 16)
+          }
+        ]}
+      >
+        {children}
+      </View>
+    </FadeIn>
   );
 
-  if (!scroll) {
-    return <View style={styles.screen}>{content}</View>;
-  }
-
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.scroll}>
-      {content}
-    </ScrollView>
+    <View style={styles.screen}>
+      <AuroraSky />
+      {scroll ? (
+        <ScrollView
+          style={styles.layer}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          nestedScrollEnabled
+          removeClippedSubviews={Platform.OS === 'android'}
+          overScrollMode="never"
+        >
+          {content}
+        </ScrollView>
+      ) : (
+        <View style={styles.layer}>{content}</View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  scroll: { alignItems: 'center', paddingBottom: 48 },
+  screen: { flex: 1, backgroundColor: '#05070b' },
+  layer: { flex: 1 },
+  scroll: { alignItems: 'center', paddingBottom: 128 },
   inner: { alignSelf: 'center', maxWidth: 920 }
 });

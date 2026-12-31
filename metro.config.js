@@ -6,8 +6,12 @@ const config = getDefaultConfig(__dirname);
 config.resolver.assetExts.push('wasm');
 config.server.enhanceMiddleware = (middleware) => {
   return (req, res, next) => {
-    res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    const url = req.url ?? '';
+    const nativeBundle = url.includes('platform=android') || url.includes('platform=ios');
+    if (!nativeBundle) {
+      res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    }
     middleware(req, res, next);
   };
 };

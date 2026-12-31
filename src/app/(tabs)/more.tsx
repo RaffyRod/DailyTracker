@@ -14,6 +14,7 @@ export default function MoreScreen() {
         <Row
           title={t('archive')}
           meta={t('completed')}
+          divided={false}
           testID="more-archive"
           onPress={() => router.push('/(tabs)/archive')}
         />
