@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DailyTracker · propuestas futuristas</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #05070b; color: #eef4fb; }
+    header, main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 36px 0 8px; }
+    h1 { font-size: 40px; font-weight: 400; margin: 0 0 8px; }
+    .lead, li { color: #9aabc0; line-height: 1.5; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 20px 0 48px; }
+    a.card {
+      display: block; text-decoration: none; color: inherit; padding: 18px;
+      border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)), rgba(8,12,16,.7);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 0 30px rgba(99,239,176,.08);
+    }
+    a.card:hover { box-shadow: inset 0 0 0 1px #63efb0, 0 0 30px rgba(99,239,176,.18); }
+    small { color: #63efb0; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
+    h3 { margin: 6px 0; font-weight: 500; }
+    p { margin: 0; color: #9aabc0; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DailyTracker · 10 estructuras</h1>
+    <p class="lead">Misma familia visual que el planner guía: aurora animada, vidrio, anillos y porcentajes que se validan al marcar hábitos, agua, tareas o focus. Cada propuesta cambia la estructura, no solo el color.</p>
+    <p class="lead"><a href="./hybrids.html" style="color:#63efb0">Ver los 6 híbridos de Aurora Deck, Orbit, Spine y Lattice →</a></p>
+  </header>
+  <main>
+    <section class="grid" id="grid"></section>
+  </main>
+  <script>
+    const items = [
+      ["deck", "01", "Aurora Deck", "Como el ejemplo: frase, plan, vaso, anillos de hábitos y focus."],
+      ["orbit", "02", "Orbit", "Tres anillos concéntricos. El centro valida el % del día."],
+      ["hud", "03", "HUD", "Cabina con scan line, gauges y lectura de sistema."],
+      ["spine", "04", "Spine", "Línea de luz vertical. La agenda es el eje."],
+      ["cockpit", "05", "Cockpit", "El bloque actual y el anillo de focus ocupan la pantalla."],
+      ["ritual", "06", "Ritual", "Cartas a pantalla completa: plan, agua, hábitos, cierre."],
+      ["fusion", "07", "Fusion", "Orbes de Gmail y Outlook. Validación y carga del día."],
+      ["stars", "08", "Constellation", "La semana como nodos con porcentaje."],
+      ["bridge", "09", "Bridge", "Lock screen: hora, % del día y lista de avisos."],
+      ["lattice", "10", "Lattice", "Celdas hexagonales con porcentajes vivos."]
+    ];
+    document.getElementById("grid").innerHTML = items.map(function (it) {
+      return '<a class="card" href="./view.html?p=' + it[0] + '"><small>Propuesta ' + it[1] + '</small><h3>' + it[2] + '</h3><p>' + it[3] + '</p></a>';
+    }).join("");
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DailyTracker · híbrido</title>
+  <link rel="stylesheet" href="./fx.css">
+</head>
+<body>
+  <script>
+    document.body.dataset.layout = new URLSearchParams(location.search).get("p") || "halo";
+  </script>
+  <div class="stage">
+    <aside class="side">
+      <a class="back" href="./hybrids.html">← Híbridos</a>
+      <h1 id="title">Híbrido</h1>
+      <p id="blurb"></p>
+      <p>Marca un ítem: anillos, hexágonos y porcentajes se actualizan. El aviso de las 10:00 sale en lista.</p>
+      <div class="jump" id="jumps"></div>
+    </aside>
+    <div class="phone-wrap"><div class="phone" id="phone"></div></div>
+  </div>
+  <script src="./fx.js"></script>
+  <script>
+    const P = {
+      halo: ["H1 · Halo", "Deck + Orbit. El saludo del planner y los anillos que validan el porcentaje del día."],
+      ridge: ["H2 · Ridge", "Deck + Spine. Frase del día y agenda sobre la línea de luz."],
+      hexdeck: ["H3 · Hex Deck", "Lattice + Deck. Hexágonos vivos, plan, agua y hábitos."],
+      orbitline: ["H4 · Orbitline", "Orbit + Spine. Validación en anillos y agenda en nodos."],
+      hexline: ["H5 · Hexline", "Lattice + Spine. Estado en hexágonos y recorrido de la agenda."],
+      nexus: ["H6 · Nexus", "Deck, Orbit, Spine y Lattice en una sola home."]
+    };
+    const id = new URLSearchParams(location.search).get("p") || "halo";
+    const meta = P[id] || P.halo;
+    document.body.dataset.layout = id;
+    document.getElementById("title").textContent = meta[0];
+    document.getElementById("blurb").textContent = meta[1];
+    document.title = meta[0] + " · DailyTracker";
+    document.getElementById("jumps").innerHTML = [
+      ["today", "Hoy"], ["agenda", "Agenda"], ["todos", "Tareas"], ["habits", "Hábitos"], ["calendars", "Calendarios"], ["focus", "Focus"]
+    ].map(function (x) { return '<button type="button" data-jump="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
+      '<button type="button" data-remind>Aviso 10:00</button>';
+  </script>
+</body>
+</html>

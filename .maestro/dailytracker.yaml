@@ -1,0 +1,23 @@
+appId: com.dailytracker.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'DailyTracker'
+- tapOn:
+    id: 'lang-es'
+- tapOn:
+    id: 'onboarding-name'
+- inputText: 'Raffy'
+- tapOn:
+    id: 'onboarding-start'
+- assertVisible:
+    id: 'stat-day'
+- tapOn:
+    id: 'tab-todos'
+- tapOn:
+    id: 'todo-title'
+- inputText: 'Cerrar factura'
+- hideKeyboard
+- tapOn:
+    id: 'todo-add'
+- assertVisible: 'Cerrar factura'

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DailyTracker · propuesta</title>
+  <link rel="stylesheet" href="./app.css">
+  <script>
+    document.documentElement.dataset.theme = new URLSearchParams(location.search).get("p") || "aurora";
+  </script>
+</head>
+<body>
+  <div class="stage">
+    <aside class="panel">
+      <a class="back" href="./index.html">← Todas las propuestas</a>
+      <h1 id="title">Propuesta</h1>
+      <p id="blurb"></p>
+      <p>Navega las pantallas, marca tareas, conecta calendarios y dispara el aviso de las 10:00.</p>
+      <div class="screen-jump" id="jumps"></div>
+    </aside>
+    <div class="phone-wrap">
+      <div class="phone" id="phone"></div>
+    </div>
+  </div>
+  <script src="./app.js"></script>
+  <script>
+    const PROPOSALS = {
+      aurora: { title: "01 · Aurora", home: "dashboard", nav: "tabs", blurb: "Adaptación mobile del Daily Planner 2027: cielo oscuro, vidrio y acento verde. El día se arma con una frase, tarjetas y rachas." },
+      linen: { title: "02 · Linen", home: "page", nav: "tabs", blurb: "Agenda de papel. La home es la página del día: prioridades, horario y notas, con recordatorios en tinta roja." },
+      ios: { title: "03 · System", home: "dashboard", nav: "pills", blurb: "Se siente nativa de iPhone. Listas agrupadas, aviso tipo Lock Screen y la lista de las 10:00 como notificación notable." },
+      material: { title: "04 · Material", home: "inbox", nav: "tabs", blurb: "Captura primero, como Android. Bandeja de to-dos, chips y FAB. Los calendarios de Gmail y Outlook alimentan la agenda." },
+      glass: { title: "05 · Glass morning", home: "bento", nav: "pills", blurb: "Mosaico claro de mañana. Cada ritual es una pieza: agua, hábitos, siguiente hora y calendarios." },
+      ops: { title: "06 · Dayline", home: "timeline", nav: "rail", blurb: "La agenda es la home. Una línea vertical, bloques apilados y un riel lateral para quien vive en reuniones." },
+      soft: { title: "07 · Soft ritual", home: "dashboard", nav: "pills", blurb: "Más wellness que oficina. Hábitos, agua y focus pesan igual que las reuniones, con movimiento suave." },
+      ink: { title: "08 · Ink", home: "page", nav: "tabs", blurb: "Blanco, negro y tipografía. Cero adorno. Ideal si quieres una app seria, de lectura rápida." },
+      sunset: { title: "09 · Sunset close", home: "focus", nav: "tabs", blurb: "Pensada para el cierre del día. El bloque actual ocupa la pantalla y el diario cierra lo pendiente." },
+      pulse: { title: "10 · Pulse", home: "timeline", nav: "pills", blurb: "Los recordatorios son el centro. Cuando coinciden varias cosas, el aviso late y se abre como lista." }
+    };
+    const id = new URLSearchParams(location.search).get("p") || "aurora";
+    const p = PROPOSALS[id] || PROPOSALS.aurora;
+    document.body.dataset.theme = id;
+    document.body.dataset.home = p.home;
+    document.body.dataset.nav = p.nav;
+    if (new URLSearchParams(location.search).get("embed") === "1") document.body.classList.add("embed");
+    document.getElementById("title").textContent = p.title;
+    document.getElementById("blurb").textContent = p.blurb;
+    document.title = p.title + " · DailyTracker";
+    const screens = [
+      ["welcome","Bienvenida"],["calendars","Calendarios"],["imports","Validar"],["today","Hoy"],
+      ["day","Agenda"],["todos","Tareas"],["week","Semana"],["habits","Hábitos"],["focus","Focus"],
+      ["goals","Metas"],["workout","Workout"],["journal","Diario"],["reminders","Recordatorios"],["settings","Ajustes"]
+    ];
+    document.getElementById("jumps").innerHTML = screens.map(function (s) {
+      return '<button type="button" data-jump="' + s[0] + '">' + s[1] + "</button>";
+    }).join("") + '<button type="button" data-remind>Aviso 10:00</button>';
+  </script>
+</body>
+</html>

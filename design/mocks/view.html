@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DailyTracker · propuesta futurista</title>
+  <link rel="stylesheet" href="./fx.css">
+</head>
+<body>
+  <script>
+    document.body.dataset.layout = new URLSearchParams(location.search).get("p") || "deck";
+  </script>
+  <div class="stage">
+    <aside class="side">
+      <a class="back" href="./index.html">← Propuestas</a>
+      <h1 id="title">Propuesta</h1>
+      <p id="blurb"></p>
+      <p>Marca hábitos o tareas: los porcentajes y anillos se actualizan. El cielo aurora está animado. El aviso de las 10:00 sale en lista.</p>
+      <div class="jump" id="jumps"></div>
+    </aside>
+    <div class="phone-wrap"><div class="phone" id="phone"></div></div>
+  </div>
+  <script src="./fx.js"></script>
+  <script>
+    const P = {
+      deck: ["01 · Aurora Deck", "La más cercana al ejemplo: saludo, frase, plan, vaso de agua, anillos de hábitos y focus."],
+      orbit: ["02 · Orbit", "El día es un sistema de anillos. El centro valida el porcentaje total."],
+      hud: ["03 · HUD", "Cabina futurista: scan line, gauges y lectura de sistema."],
+      spine: ["04 · Spine", "Una línea de luz recorre la agenda. Cada hora es un nodo."],
+      cockpit: ["05 · Cockpit", "El bloque actual manda. El anillo de focus ocupa la pantalla."],
+      ritual: ["06 · Ritual", "Cuatro cartas a pantalla completa: plan, agua, hábitos y cierre del día."],
+      fusion: ["07 · Fusion", "Gmail y Outlook como orbes. Validas reuniones y ves la carga del día."],
+      stars: ["08 · Constellation", "La semana son nodos con porcentaje. Hoy se abre debajo."],
+      bridge: ["09 · Bridge", "Primero el puente / lock screen: hora, % del día y la lista de avisos."],
+      lattice: ["10 · Lattice", "Seis celdas hexagonales con porcentajes vivos del día."]
+    };
+    const id = new URLSearchParams(location.search).get("p") || "deck";
+    const meta = P[id] || P.deck;
+    document.body.dataset.layout = id;
+    document.getElementById("title").textContent = meta[0];
+    document.getElementById("blurb").textContent = meta[1];
+    document.title = meta[0] + " · DailyTracker";
+    document.getElementById("jumps").innerHTML = [
+      ["today", "Hoy"], ["agenda", "Agenda"], ["todos", "Tareas"], ["habits", "Hábitos"], ["calendars", "Calendarios"], ["focus", "Focus"]
+    ].map(function (x) { return '<button type="button" data-jump="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
+      '<button type="button" data-remind>Aviso 10:00</button>';
+  </script>
+</body>
+</html>

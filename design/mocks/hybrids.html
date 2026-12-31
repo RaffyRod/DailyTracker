@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DailyTracker · híbridos</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #05070b; color: #eef4fb; }
+    header, main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 36px 0 8px; }
+    h1 { font-size: 40px; font-weight: 400; margin: 0 0 8px; }
+    .lead { color: #9aabc0; line-height: 1.5; }
+    a.back { color: #63efb0; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 20px 0 48px; }
+    a.card {
+      display: block; text-decoration: none; color: inherit; padding: 18px;
+      border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)), rgba(8,12,16,.7);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 0 30px rgba(99,239,176,.08);
+    }
+    a.card:hover { box-shadow: inset 0 0 0 1px #63efb0, 0 0 30px rgba(99,239,176,.18); }
+    small { color: #63efb0; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
+    h3 { margin: 6px 0; font-weight: 500; }
+    p { margin: 0; color: #9aabc0; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back" href="./index.html">← Propuestas anteriores</a>
+    <h1>DailyTracker · 6 híbridos</h1>
+    <p class="lead">Combinan Aurora Deck, Orbit, Spine y Lattice. Misma aurora, vidrio y porcentajes vivos. Cada híbrido cambia qué pieza manda en la home.</p>
+  </header>
+  <main>
+    <section class="grid" id="grid"></section>
+  </main>
+  <script>
+    const items = [
+      ["halo", "H1", "Halo", "Deck + Orbit. Saludo y frase arriba; los anillos validan el día; abajo plan, agua y hábitos."],
+      ["ridge", "H2", "Ridge", "Deck + Spine. La frase arma el día y la agenda baja por la línea de luz."],
+      ["hexdeck", "H3", "Hex Deck", "Lattice + Deck. Hexágonos de porcentaje, luego plan, vaso y hábitos."],
+      ["orbitline", "H4", "Orbitline", "Orbit + Spine. Anillos de validación y la agenda como eje de luz."],
+      ["hexline", "H5", "Hexline", "Lattice + Spine. Primero el estado en hexágonos, después la línea del día."],
+      ["nexus", "H6", "Nexus", "Las cuatro piezas: saludo, órbita, hexágonos, spine, agua y hábitos."]
+    ];
+    document.getElementById("grid").innerHTML = items.map(function (it) {
+      return '<a class="card" href="./hybrid.html?p=' + it[0] + '"><small>Híbrido ' + it[1] + '</small><h3>' + it[2] + '</h3><p>' + it[3] + '</p></a>';
+    }).join("");
+  </script>
+</body>
+</html>
