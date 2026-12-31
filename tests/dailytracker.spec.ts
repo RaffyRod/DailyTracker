@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectedGreeting, pickSchedule, scheduleOffset, startFresh } from './helpers';
+import { closeMyDay, expectedGreeting, pickSchedule, scheduleOffset, startFresh } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await startFresh(page);
@@ -50,9 +50,20 @@ test('creates a numbered supermarket list', async ({ page }) => {
   await expect(page.getByText('3. Huevos')).toBeVisible();
 });
 
+test('starts with no habits and lets the user add one', async ({ page }) => {
+  await page.getByTestId('tab-habits').click();
+  await expect(page.getByText('Caminar')).toHaveCount(0);
+  await expect(page.getByText('Aún no hay hábitos. Agrega los que quieras seguir.')).toBeVisible();
+  await page.getByTestId('habit-title').fill('Caminar');
+  await page.getByTestId('habit-add').click();
+  await expect(page.getByText('Caminar')).toBeVisible();
+});
+
 test('updates day percentage after completing a habit', async ({ page }) => {
   const before = await page.getByTestId('stat-day').innerText();
   await page.getByTestId('tab-habits').click();
+  await page.getByTestId('habit-title').fill('Caminar');
+  await page.getByTestId('habit-add').click();
   await page.getByText('Caminar').click();
   await page.getByTestId('tab-today').click();
   await expect(page.getByTestId('stat-day')).not.toHaveText(before);
@@ -104,9 +115,25 @@ test('groups several due items into one notable list', async ({ page }) => {
   await expect(overlay.getByText(`Tareas · ${due.time}`).first()).toBeVisible();
 });
 
+test('shows my day after calendars load and tracks progress in the log', async ({ page }) => {
+  await page.getByTestId('tab-more').click();
+  await page.getByTestId('more-calendars').click();
+  await expect(page.getByTestId('my-day-window')).toBeVisible();
+  await expect(page.getByTestId('my-day-window').getByText('Mi día')).toBeVisible();
+  await expect(page.getByTestId('my-day-window').getByText('Revisión de diseño')).toBeVisible();
+  await expect(
+    page.getByTestId('my-day-window').getByText('Aún no hay hábitos. Agrega los que quieras seguir.')
+  ).toBeVisible();
+  await page.getByTestId('my-day-vitacora').click();
+  await expect(page.getByText('Bitácora').first()).toBeVisible();
+  await expect(page.getByText('Ahora')).toBeVisible();
+  await expect(page.getByTestId(/vitacora-/).filter({ hasText: 'Revisión de diseño' })).toBeVisible();
+});
+
 test('validates Gmail and Outlook meetings before they enter the plan', async ({ page }) => {
   await page.getByTestId('tab-more').click();
   await page.getByTestId('more-calendars').click();
+  await closeMyDay(page);
   await expect(page.getByText('Revisión de diseño')).toBeVisible();
   await expect(page.getByText('Standup de producto')).toBeVisible();
   await page.getByTestId(/take-/).nth(1).click();

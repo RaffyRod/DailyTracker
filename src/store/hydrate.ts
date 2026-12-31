@@ -1,5 +1,6 @@
 import i18n from '@/i18n';
 import {
+  dropSeededHabits,
   getDayState,
   listArchive,
   listHabits,
@@ -14,6 +15,7 @@ import { computeStats } from '@/services/stats';
 
 /** Loads every local record that belongs to the active user. */
 export async function loadUserData(user: User) {
+  await dropSeededHabits(user.id);
   const [todos, meetings, habits, lists, listItems, archive, day, users] = await Promise.all([
     listTodos(user.id),
     listMeetings(user.id),

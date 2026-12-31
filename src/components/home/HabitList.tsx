@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Row } from '@/components/ui';
+import { Lead, Row } from '@/components/ui';
 import { useSession } from '@/store/session';
 
 export function HabitList({ prefix = 'habit' }: { prefix?: string }) {
@@ -9,6 +9,7 @@ export function HabitList({ prefix = 'habit' }: { prefix?: string }) {
 
   return (
     <>
+      {habits.length === 0 ? <Lead>{t('emptyHabits')}</Lead> : null}
       {habits.map((habit, index) => (
         <Row
           key={habit.id}

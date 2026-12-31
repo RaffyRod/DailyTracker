@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/theme/tokens';
 
 const TAB_ORDER = ['index', 'agenda', 'todos', 'habits', 'more'];
-const MORE_ROUTES = new Set(['more', 'archive', 'calendars', 'settings', 'focus']);
+const MORE_ROUTES = new Set(['more', 'archive', 'calendars', 'vitacora', 'settings', 'focus']);
 
 type DockRoute = { key: string; name: string };
 

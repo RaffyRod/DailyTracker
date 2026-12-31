@@ -27,6 +27,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="more" options={{ title: t('more'), tabBarButtonTestID: 'tab-more' }} />
       <Tabs.Screen name="archive" options={{ href: null, title: t('archive') }} />
       <Tabs.Screen name="calendars" options={{ href: null, title: t('calendars') }} />
+      <Tabs.Screen name="vitacora" options={{ href: null, title: t('vitacora') }} />
       <Tabs.Screen name="settings" options={{ href: null, title: t('settings') }} />
       <Tabs.Screen name="focus" options={{ href: null, title: t('focus') }} />
     </Tabs>

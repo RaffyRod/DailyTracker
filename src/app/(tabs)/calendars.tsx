@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { MeetingCard } from '@/components/calendars/MeetingCard';
+import { MyDayWindow } from '@/components/day/MyDayWindow';
 import { Button, Glass, Kicker, Lead, ListSkeleton, Screen, Title } from '@/components/ui';
 import { useSession } from '@/store/session';
 
@@ -10,14 +12,23 @@ export default function CalendarsScreen() {
   const loadCalendars = useSession((state) => state.loadCalendars);
   const decideMeeting = useSession((state) => state.decideMeeting);
   const [loading, setLoading] = useState(true);
+  const [showDay, setShowDay] = useState(false);
+
+  const runLoad = async () => {
+    setLoading(true);
+    await loadCalendars();
+    setLoading(false);
+    setShowDay(true);
+  };
 
   useEffect(() => {
-    const run = async () => {
+    const load = async () => {
       setLoading(true);
       await loadCalendars();
       setLoading(false);
+      setShowDay(true);
     };
-    void run();
+    void load();
   }, [loadCalendars]);
 
   return (
@@ -25,18 +36,7 @@ export default function CalendarsScreen() {
       <Kicker>{t('calendars')}</Kicker>
       <Title>{t('validate')}</Title>
       <Lead>{t('calendarLead')}</Lead>
-      <Button
-        label={t('connectCalendars')}
-        testID="load-calendars"
-        onPress={() => {
-          const run = async () => {
-            setLoading(true);
-            await loadCalendars();
-            setLoading(false);
-          };
-          void run();
-        }}
-      />
+      <Button label={t('connectCalendars')} testID="load-calendars" onPress={() => void runLoad()} />
       {loading ? (
         <ListSkeleton rows={3} />
       ) : (
@@ -47,6 +47,14 @@ export default function CalendarsScreen() {
           ))}
         </Glass>
       )}
+      <MyDayWindow
+        visible={showDay && !loading}
+        onClose={() => setShowDay(false)}
+        onOpenLog={() => {
+          setShowDay(false);
+          router.push('/(tabs)/vitacora');
+        }}
+      />
     </Screen>
   );
 }

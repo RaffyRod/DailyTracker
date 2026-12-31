@@ -4,6 +4,7 @@ import { resetDb } from '@/db/client';
 import {
   addTaskList,
   addTaskListItem,
+  addHabit,
   addTodo,
   completeMeeting,
   completeTaskList,
@@ -73,6 +74,7 @@ type SessionState = {
   decideMeeting: (id: string, decision: MeetingDecision) => Promise<void>;
   markMeetingDone: (id: string) => Promise<void>;
   moveMeeting: (id: string, date: string, time: string) => Promise<void>;
+  createHabit: (title: string) => Promise<void>;
   markHabit: (id: string) => Promise<void>;
   addWater: () => Promise<void>;
   bumpFocus: () => Promise<void>;
@@ -312,6 +314,15 @@ export const useSession = create<SessionState>((set, get) => ({
     );
     set({ meetings, stats: withStats({ ...get(), meetings }) });
     await rescheduleMeeting(meeting, scheduledAt);
+    void get().refresh();
+  },
+
+  createHabit: async (title) => {
+    const user = get().user;
+    if (!user || !title.trim()) return;
+    const habit = await addHabit(user.id, title.trim());
+    const habits = [...get().habits, habit].sort((a, b) => a.title.localeCompare(b.title));
+    set({ habits, stats: withStats({ ...get(), habits }) });
     void get().refresh();
   },
 

@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
 /** Returns the Halo/Nexus greeting shown for the current local hour. */
 export function expectedGreeting(name: string, language: 'en' | 'es' = 'es'): string {
@@ -11,6 +11,14 @@ export function expectedGreeting(name: string, language: 'en' | 'es' = 'es'): st
   if (hour < 12) return `Good morning, ${name}`;
   if (hour < 19) return `Good afternoon, ${name}`;
   return `Good evening, ${name}`;
+}
+
+/** Closes the My Day window if calendar loading opened it. */
+export async function closeMyDay(page: Page): Promise<void> {
+  const window = page.getByTestId('my-day-window');
+  await window.waitFor();
+  await page.getByTestId('my-day-close').click();
+  await expect(window).toBeHidden();
 }
 
 /** Opens a clean DailyTracker session and finishes onboarding. */

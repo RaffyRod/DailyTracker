@@ -24,6 +24,12 @@ export default function MoreScreen() {
           testID="more-calendars"
           onPress={() => router.push('/(tabs)/calendars')}
         />
+        <Row
+          title={t('vitacora')}
+          meta={t('vitacoraMeta')}
+          testID="more-vitacora"
+          onPress={() => router.push('/(tabs)/vitacora')}
+        />
         <Row title={t('focus')} meta={t('focus')} testID="more-focus" onPress={() => router.push('/(tabs)/focus')} />
         <Row
           title={t('settings')}

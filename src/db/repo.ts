@@ -13,12 +13,7 @@ import {
 } from './types';
 import { dayKey, uid } from '@/lib/time';
 
-const HABIT_SEED = [
-  ['Estirar 10 min', 12],
-  ['Leer 20 páginas', 5],
-  ['Creatina', 21],
-  ['Caminar', 3]
-] as const;
+const DEFAULT_HABIT_TITLES = ['Estirar 10 min', 'Leer 20 páginas', 'Creatina', 'Caminar'];
 
 function mapUser(row: Record<string, string>): User {
   return {
@@ -119,15 +114,7 @@ export async function createUser(name: string, language: User['language'], theme
     user.theme,
     user.createdAt
   );
-  for (const [title, streak] of HABIT_SEED) {
-    await db.runAsync(
-      'INSERT INTO habits (id, user_id, title, streak, done_today, completed_at) VALUES (?, ?, ?, ?, 0, NULL)',
-      uid('habit'),
-      user.id,
-      title,
-      streak
-    );
-  }
+  await setMeta(`clearedDefaultHabits:${user.id}`, '1');
   await setMeta('activeUserId', user.id);
   return user;
 }
@@ -247,6 +234,37 @@ export async function rescheduleMeeting(meeting: Meeting, scheduledAt: string): 
     new Date().toISOString(),
     meeting.scheduledAt
   );
+}
+
+/** Removes the old starter habits once, so each user keeps only the habits they add. */
+export async function dropSeededHabits(userId: string): Promise<void> {
+  const flag = `clearedDefaultHabits:${userId}`;
+  if (await getMeta(flag)) return;
+  const db = await getDb();
+  for (const title of DEFAULT_HABIT_TITLES) {
+    await db.runAsync('DELETE FROM habits WHERE user_id = ? AND title = ?', userId, title);
+  }
+  await setMeta(flag, '1');
+}
+
+export async function addHabit(userId: string, title: string): Promise<Habit> {
+  const db = await getDb();
+  const habit: Habit = {
+    id: uid('habit'),
+    userId,
+    title,
+    streak: 0,
+    doneToday: false,
+    completedAt: null
+  };
+  await db.runAsync(
+    'INSERT INTO habits (id, user_id, title, streak, done_today, completed_at) VALUES (?, ?, ?, ?, 0, NULL)',
+    habit.id,
+    habit.userId,
+    habit.title,
+    habit.streak
+  );
+  return habit;
 }
 
 export async function listHabits(userId: string): Promise<Habit[]> {
